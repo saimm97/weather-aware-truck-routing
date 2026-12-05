@@ -5,9 +5,9 @@ from __future__ import annotations
 from bisect import bisect_left
 
 HOUR = 3600.0
-MAX_DRIVING_PER_SHIFT_S = 11 * HOUR 
-OFF_DUTY_RESET_S = 10 * HOUR  
-BREAK_AFTER_DRIVING_S = 8 * HOUR  
+MAX_DRIVING_PER_SHIFT_S = 11 * HOUR
+OFF_DUTY_RESET_S = 10 * HOUR
+BREAK_AFTER_DRIVING_S = 8 * HOUR
 BREAK_S = 0.5 * HOUR
 
 
@@ -47,7 +47,7 @@ def elapsed_with_hos(driving_s: float) -> float:
         return 0.0
     full_shifts = int(driving_s // MAX_DRIVING_PER_SHIFT_S)
     if full_shifts and driving_s % MAX_DRIVING_PER_SHIFT_S == 0:
-        full_shifts -= 1 
+        full_shifts -= 1
     elapsed = driving_s + full_shifts * (BREAK_S + OFF_DUTY_RESET_S)
     remaining = driving_s - full_shifts * MAX_DRIVING_PER_SHIFT_S
     if remaining > BREAK_AFTER_DRIVING_S:

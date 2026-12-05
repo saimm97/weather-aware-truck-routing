@@ -10,8 +10,8 @@ from shapely.prepared import prep
 
 from .geo import LatLon
 
-CORRIDOR_BUFFER_DEG = 0.6 
-MAX_CELLS = 140  
+CORRIDOR_BUFFER_DEG = 0.6
+MAX_CELLS = 140
 MIN_STEP_DEG = 0.2
 
 

@@ -11,6 +11,7 @@ METERS_PER_MILE = 1609.344
 
 LatLon = tuple[float, float]
 
+
 def haversine_miles(a: LatLon, b: LatLon) -> float:
     lat1, lon1 = map(math.radians, a)
     lat2, lon2 = map(math.radians, b)
@@ -41,7 +42,7 @@ def point_at_mile(points: list[LatLon], cumulative: list[float], mile: float) ->
 @dataclass(frozen=True)
 class Checkpoint:
     index: int
-    mile: float 
+    mile: float
     lat: float
     lon: float
     miles_covered: float
