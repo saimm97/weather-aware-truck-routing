@@ -15,10 +15,10 @@ interface Props {
   placeholder?: string
   error?: string
   icon?: React.ReactNode
+  hideLabel?: boolean
 }
 
-/** Accessible autocomplete (WAI-ARIA combobox pattern) backed by the server-side geocoder. */
-export function PlaceInput({ label, value, onChange, placeholder, error, icon }: Props) {
+export function PlaceInput({ label, value, onChange, placeholder, error, icon, hideLabel }: Props) {
   const id = useId()
   const [text, setText] = useState(value?.label ?? '')
   const [open, setOpen] = useState(false)
@@ -49,11 +49,11 @@ export function PlaceInput({ label, value, onChange, placeholder, error, icon }:
   }
 
   return (
-    <div className="relative grid gap-1.5">
+    <div className="relative grid gap-1">
       <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>
-      <div className="relative">
+      <div className={cn('text-xs text-muted-foreground', hideLabel && 'sr-only')}>
         <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
           {icon ?? <MapPin className="size-4" />}
         </span>
