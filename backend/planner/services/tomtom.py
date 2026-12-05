@@ -16,8 +16,9 @@ logger = logging.getLogger(__name__)
 
 ROUTE_COUNT = 3
 FALLBACK_ROUTE_TYPES = ("eco", "shortest")
-DUPLICATE_LENGTH_RATIO = 0.005  
-DUPLICATE_MIDPOINT_MILES = 2.0  
+DUPLICATE_LENGTH_RATIO = 0.005
+DUPLICATE_MIDPOINT_MILES = 2.0
+
 
 @dataclass(frozen=True)
 class RawRoute:
@@ -25,7 +26,7 @@ class RawRoute:
     length_m: float
     travel_time_s: float
     traffic_delay_s: float
-    time_anchors: list[tuple[float, float]]  
+    time_anchors: list[tuple[float, float]]
     strategy: str
 
 

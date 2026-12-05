@@ -57,11 +57,11 @@ class WeatherSample:
 class HourlySeries:
     """Hourly values for one cell. times[i] is the END of the hour for precipitation sums."""
 
-    times: list[int]  
+    times: list[int]
     wind_mph: list[float | None]
     gust_mph: list[float | None]
-    rain_in: list[float | None]  
-    snow_in: list[float | None] 
+    rain_in: list[float | None]
+    snow_in: list[float | None]
     temp_f: list[float | None]
     weather_code: list[float | None]
 

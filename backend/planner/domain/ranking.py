@@ -22,7 +22,7 @@ AVG_RISK_DECIMALS = 3
 @dataclass(frozen=True)
 class RiskSegment:
     miles: float
-    level: RiskLevel | None 
+    level: RiskLevel | None
 
 
 @dataclass(frozen=True)
