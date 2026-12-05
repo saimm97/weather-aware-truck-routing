@@ -1,0 +1,7 @@
+Django>=5.2,<5.3
+djangorestframework>=3.16,<4
+django-cors-headers>=4.6,<5
+httpx>=0.28,<1
+shapely>=2.0,<3
+python-dotenv>=1.0,<2
+gunicorn>=23,<28
