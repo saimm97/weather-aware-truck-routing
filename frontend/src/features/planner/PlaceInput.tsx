@@ -50,10 +50,10 @@ export function PlaceInput({ label, value, onChange, placeholder, error, icon, h
 
   return (
     <div className="relative grid gap-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
+      <Label htmlFor={id} className={cn('text-xs text-muted-foreground', hideLabel && 'sr-only')}>
         {label}
       </Label>
-      <div className={cn('text-xs text-muted-foreground', hideLabel && 'sr-only')}>
+      <div className="relative">
         <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
           {icon ?? <MapPin className="size-4" />}
         </span>
