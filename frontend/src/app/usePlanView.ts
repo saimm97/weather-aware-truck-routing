@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { PlanResponse } from '@/api/types'
-import type { CheckpointRef } from '@/features/map/MapView'
+import type { CheckpointRef } from '@/features/map/types'
 import type { HeatMetric } from '@/lib/heatmap'
 
 /** What the user is looking at: selected route, forecast hour, heatmap layer and focused checkpoint. */
