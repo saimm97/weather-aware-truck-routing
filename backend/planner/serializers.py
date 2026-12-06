@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from rest_framework import serializers
 
 from .domain.geo import haversine_miles
+from .services.planning import PlanInput
 
 MAX_DEPARTURE_DAYS_AHEAD = 7  # forecast skill drops quickly after a week
 MAX_STRAIGHT_LINE_MILES = 2_500  # continental trips only
@@ -49,3 +50,17 @@ class PlanRequestSerializer(serializers.Serializer):
                 }
             )
         return attrs
+
+    def to_plan_input(self) -> PlanInput:
+        """The validated request as the planner's input. Call after is_valid()."""
+        data = self.validated_data
+        return PlanInput(
+            origin=(data["origin"]["lat"], data["origin"]["lon"]),
+            origin_label=data["origin"]["label"],
+            destination=(data["destination"]["lat"], data["destination"]["lon"]),
+            destination_label=data["destination"]["label"],
+            departure_at=data["departure_at"],
+            load_weight_lb=data["load_weight_lb"],
+            interval_miles=int(data["interval_miles"]),
+            hos_enabled=data["hos_enabled"],
+        )
