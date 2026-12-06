@@ -6,6 +6,7 @@ import pytest
 import respx
 from rest_framework.test import APIClient
 
+from planner.serializers import PlanRequestSerializer
 from planner.services.tomtom import TomTomClient
 from planner.services.weather import OpenMeteoClient
 
@@ -105,3 +106,13 @@ def test_validation_errors(overrides, field):
 
 def test_geocode_short_query_skips_provider():
     assert APIClient().get("/api/geocode/?q=ab").json() == {"results": []}
+
+
+def test_serializer_builds_plan_input():
+    serializer = PlanRequestSerializer(data=body(hos_enabled=True, interval_miles=10))
+    assert serializer.is_valid(), serializer.errors
+    inp = serializer.to_plan_input()
+    assert inp.origin == ORIGIN and inp.destination == DEST
+    assert (inp.origin_label, inp.destination_label) == ("Chicago, IL", "Denver, CO")
+    assert (inp.load_weight_lb, inp.interval_miles, inp.hos_enabled) == (35_000, 10, True)
+    assert inp.departure_at.tzinfo is not None

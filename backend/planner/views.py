@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from .serializers import PlanRequestSerializer
 from .services.clients import get_tomtom_client, get_weather_client
-from .services.planner import PlanInput, build_plan
+from .services.planning import build_plan
 
 logger = logging.getLogger(__name__)
 
@@ -43,17 +43,7 @@ class PlanView(APIView):
     def post(self, request):
         serializer = PlanRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-        plan_input = PlanInput(
-            origin=(data["origin"]["lat"], data["origin"]["lon"]),
-            origin_label=data["origin"]["label"],
-            destination=(data["destination"]["lat"], data["destination"]["lon"]),
-            destination_label=data["destination"]["label"],
-            departure_at=data["departure_at"],
-            load_weight_lb=data["load_weight_lb"],
-            interval_miles=int(data["interval_miles"]),
-            hos_enabled=data["hos_enabled"],
-        )
+        plan_input = serializer.to_plan_input()
         logger.info(
             "plan interval=%s load=%s hos=%s",
             plan_input.interval_miles,

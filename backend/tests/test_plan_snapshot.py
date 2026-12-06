@@ -16,7 +16,7 @@ from pathlib import Path
 import httpx
 import respx
 
-from planner.services.planner import PlanInput, build_plan
+from planner.services.planning import PlanInput, build_plan
 from planner.services.tomtom import TomTomClient
 from planner.services.weather import OpenMeteoClient
 
