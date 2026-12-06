@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/format'
 import { HEAT_METRICS, type HeatMetric } from '@/lib/heatmap'
 import { truckPositionAt } from '@/lib/position'
 import { RISK_LEVELS } from '@/lib/risk'
+import { slotTime } from '@/lib/time'
 import { TripProfile } from './TripProfile'
 
 interface Props {
@@ -37,7 +38,7 @@ export function TimelineDock(props: Props) {
     return () => window.clearInterval(id)
   }, [playing, hour, hours, onHourChange])
 
-  const time = new Date(Date.parse(start) + hour * 3_600_000)
+  const time = new Date(slotTime(start, hour))
   const truck = truckPositionAt(route, time.getTime())
   const truckStatus =
     truck.state === 'driving'

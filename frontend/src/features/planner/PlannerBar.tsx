@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import type { IntervalMiles } from '@/api/types'
 import { MAX_DAYS_AHEAD, type TripDraft } from './trip'
 import { toLocalInputValue } from '@/lib/format'
+import { DAY_MS } from '@/lib/time'
 import { PlaceInput } from './PlaceInput'
 
 interface Props {
@@ -94,7 +95,7 @@ export function PlannerBar({ draft, onChange, onSubmit, loading, errors }: Props
           type="datetime-local"
           value={draft.departure}
           min={toLocalInputValue(now)}
-          max={toLocalInputValue(new Date(now.getTime() + MAX_DAYS_AHEAD * 86_400_000))}
+          max={toLocalInputValue(new Date(now.getTime() + MAX_DAYS_AHEAD * DAY_MS))}
           onChange={(e) => set('departure', e.target.value)}
           aria-invalid={Boolean(errors.departure)}
           className="text-xs"
