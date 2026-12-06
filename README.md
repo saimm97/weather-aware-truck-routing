@@ -690,7 +690,7 @@ first, because the web app needs its URL.
    `truck-routing-api` with:
    - root directory `backend`
    - build `pip install -r requirements.txt`
-   - start `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 90`
+   - start `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 90`
    - health check `/api/health/`
    - `PYTHON_VERSION=3.13.5`, `DJANGO_DEBUG=false`, a generated `DJANGO_SECRET_KEY`,
      `DJANGO_ALLOWED_HOSTS=.onrender.com`
