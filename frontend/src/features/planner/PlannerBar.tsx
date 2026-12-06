@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { ArrowLeftRight, CalendarClock, Flag, Loader2, MapPin, Search, Weight } from 'lucide-react'
+import { ArrowLeftRight, RefreshCw, CalendarClock, Flag, Loader2, MapPin, Search, Weight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,6 +19,8 @@ interface Props {
   onSubmit: () => void
   loading: boolean
   errors: Record<string, string | undefined>
+  /** The plan on screen was made with different settings. */
+  outdated?: boolean
 }
 
 const INTERVALS: IntervalMiles[] = [10, 25, 50]
@@ -48,7 +50,14 @@ function Field({
 }
 
 /** One search-style bar holding every trip input, like a flight search. Memoised: it skips slider moves. */
-export const PlannerBar = memo(function PlannerBar({ draft, onChange, onSubmit, loading, errors }: Props) {
+export const PlannerBar = memo(function PlannerBar({
+  draft,
+  onChange,
+  onSubmit,
+  loading,
+  errors,
+  outdated = false,
+}: Props) {
   const set = <K extends keyof TripDraft>(key: K, value: TripDraft[K]) => onChange({ ...draft, [key]: value })
   const [now] = useState(() => new Date())
 
@@ -151,9 +160,22 @@ export const PlannerBar = memo(function PlannerBar({ draft, onChange, onSubmit, 
           </TooltipContent>
         </Tooltip>
       </Field>
-      <Button type="submit" disabled={loading} className="mt-5 h-9 px-5 md:col-span-2 xl:col-span-1">
-        {loading ? <Loader2 className="animate-spin" /> : <Search />}
-        {loading ? 'Planning…' : 'Plan route'}
+      <Button
+        type="submit"
+        disabled={loading}
+        className={cn(
+          'relative mt-5 h-9 px-5 md:col-span-2 xl:col-span-1',
+          outdated && 'ring-2 ring-primary/30 ring-offset-2 ring-offset-card',
+        )}
+      >
+        {loading ? <Loader2 className="animate-spin" /> : outdated ? <RefreshCw /> : <Search />}
+        {loading ? 'Planning…' : outdated ? 'Update plan' : 'Plan route'}
+        {outdated && !loading && (
+          <span className="absolute -top-1 -right-1 flex size-3" aria-hidden="true">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75" />
+            <span className="relative inline-flex size-3 rounded-full border-2 border-card bg-amber-500" />
+          </span>
+        )}
       </Button>
     </form>
   )

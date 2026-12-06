@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newDraft, validateDraft } from './trip'
+import { newDraft, sameTrip, validateDraft } from './trip'
 
 const chicago = { label: 'Chicago, IL', lat: 41.88, lon: -87.63 }
 const denver = { label: 'Denver, CO', lat: 39.74, lon: -104.99 }
@@ -20,5 +20,18 @@ describe('validateDraft', () => {
     const { request } = validateDraft(draft)
     expect(request?.interval_miles).toBe(10)
     expect(request?.departure_at.endsWith('Z')).toBe(true)
+  })
+})
+
+describe('sameTrip', () => {
+  const planned = { ...newDraft(), origin: chicago, destination: denver }
+  it('matches an unchanged trip, even with a re-picked identical place', () => {
+    expect(sameTrip(planned, { ...planned, origin: { ...chicago } })).toBe(true)
+  })
+  it('notices any setting that changes the plan', () => {
+    expect(sameTrip(planned, { ...planned, interval: 10 })).toBe(false)
+    expect(sameTrip(planned, { ...planned, load: '42000' })).toBe(false)
+    expect(sameTrip(planned, { ...planned, hos: true })).toBe(false)
+    expect(sameTrip(planned, { ...planned, destination: chicago })).toBe(false)
   })
 })

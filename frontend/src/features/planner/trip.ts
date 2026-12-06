@@ -54,3 +54,18 @@ export function validateDraft(
     },
   }
 }
+
+const samePlace = (a: Place | null, b: Place | null) =>
+  a === b || (a != null && b != null && a.lat === b.lat && a.lon === b.lon)
+
+/** True when two drafts would ask the API for the same plan. */
+export function sameTrip(a: TripDraft, b: TripDraft): boolean {
+  return (
+    samePlace(a.origin, b.origin) &&
+    samePlace(a.destination, b.destination) &&
+    a.departure === b.departure &&
+    a.load.trim() === b.load.trim() &&
+    a.interval === b.interval &&
+    a.hos === b.hos
+  )
+}
