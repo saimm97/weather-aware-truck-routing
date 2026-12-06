@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC
 
-from ...domain.geo import snap_to_grid
+from ...domain.geo import LatLon
 from ...domain.risk import risk_level
 from .evaluation import Forecasts
 from .inputs import PlanInput
@@ -12,12 +12,15 @@ from .inputs import PlanInput
 HEATMAP_HOURS = 48
 
 
-def heatmap_payload(step: float, cells: list, inp: PlanInput, series: Forecasts) -> dict:
+def heatmap_payload(
+    step: float, sources: dict[LatLon, LatLon], inp: PlanInput, series: Forecasts
+) -> dict:
+    """sources maps each square's centre to the weather cell that colours it."""
     start = inp.departure_at.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
     hours = HEATMAP_HOURS + 1  # hour 0 (departure) to hour 48 inclusive
     out = []
-    for lat, lon in cells:
-        forecast = series.get(snap_to_grid(lat, lon))
+    for (lat, lon), source in sources.items():
+        forecast = series.get(source)
         samples = forecast.hourly(start, hours) if forecast else [None] * hours
         levels, wind, rain, snow = [], [], [], []
         for sample in samples:

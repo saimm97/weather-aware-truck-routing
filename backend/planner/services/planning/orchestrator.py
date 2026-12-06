@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from ...domain.heatmap import corridor_grid
+from ...domain.heatmap import corridor_grid, share_route_cells
 from ...domain.ranking import rank
 from ...exceptions import NoRouteFound
 from ..tomtom import TomTomClient
@@ -29,9 +29,12 @@ def build_plan(inp: PlanInput, routing: TomTomClient, weather: OpenMeteoClient) 
         time_route(route_id, raw, inp) for route_id, raw in zip(ROUTE_IDS, raw_routes, strict=False)
     ]
 
-    # One weather fetch covers every checkpoint and every heatmap cell.
+    # One weather fetch covers every checkpoint and every heatmap square. Squares that a route
+    # crosses reuse a checkpoint's forecast, because Open-Meteo counts each location as a call.
     grid_step, grid_cells = corridor_grid([r.raw.points for r in routes])
-    cells = {cp.cell for r in routes for cp in r.checkpoints} | set(grid_cells)
+    route_cells = {cp.cell for r in routes for cp in r.checkpoints}
+    heat_sources = share_route_cells(grid_step, grid_cells, route_cells)
+    cells = route_cells | set(heat_sources.values())
     series = weather.fetch(cells, window_start_for(inp.departure_at))
 
     route_payloads, summaries = [], []
@@ -51,9 +54,9 @@ def build_plan(inp: PlanInput, routing: TomTomClient, weather: OpenMeteoClient) 
     return {
         "routes": route_payloads,
         "recommendation": recommendation(best, ranked, labels),
-        "heatmap": heatmap_payload(grid_step, grid_cells, inp, series),
+        "heatmap": heatmap_payload(grid_step, heat_sources, inp, series),
         "departure_advisor": departure_advisor(routes, inp, series, labels),
-        "notices": notices(len(routes), len(ROUTE_IDS), summaries),
+        "notices": notices(len(routes), len(ROUTE_IDS), summaries, series),
         "meta": {
             "departure_at": inp.departure_at.isoformat(),
             "load_weight_lb": inp.load_weight_lb,

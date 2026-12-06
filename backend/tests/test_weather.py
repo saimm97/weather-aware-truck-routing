@@ -1,3 +1,4 @@
+import time
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -69,11 +70,48 @@ def test_fetch_batches_and_caches():
     assert route.call_count == 2  # served from cache
 
 
+CALM = open_meteo_responder(lambda lat, lon, t: {"wind": 12, "rain": 0, "snow": 0})
+START = datetime(2026, 12, 5, tzinfo=UTC)
+
+
 @respx.mock
-def test_rate_limit_becomes_friendly_error():
-    respx.get(f"{BASE}/v1/forecast").mock(return_value=httpx.Response(429))
-    with pytest.raises(UpstreamServiceError, match="rate limit"):
-        OpenMeteoClient(BASE).fetch([(40.0, -100.0)], datetime(2026, 12, 5, tzinfo=UTC))
+def test_rate_limit_becomes_friendly_error_after_retries():
+    route = respx.get(f"{BASE}/v1/forecast").mock(return_value=httpx.Response(429))
+    with pytest.raises(UpstreamServiceError, match="busy"):
+        OpenMeteoClient(BASE, retry_delays=(0, 0)).fetch([(40.0, -100.0)], START)
+    assert route.call_count == 3  # first try + 2 retries
+
+
+@respx.mock
+def test_rate_limit_retry_recovers():
+    route = respx.get(f"{BASE}/v1/forecast")
+    route.side_effect = [httpx.Response(429), CALM]
+    got = OpenMeteoClient(BASE, retry_delays=(0,)).fetch([(40.0, -100.0)], START)
+    assert not got[(40.0, -100.0)].stale and route.call_count == 2
+
+
+@respx.mock
+def test_expired_forecast_is_refreshed_then_used_as_fallback(monkeypatch):
+    route = respx.get(f"{BASE}/v1/forecast").mock(side_effect=CALM)
+    client = OpenMeteoClient(BASE, cache_seconds=60, retry_delays=())
+    cell = (40.0, -100.0)
+    client.fetch([cell], START)
+    later = time.time() + 120  # past cache_seconds, inside STALE_SECONDS
+    monkeypatch.setattr("planner.services.weather.time.time", lambda: later)
+    client.fetch([cell], START)
+    assert route.call_count == 2  # expired, so fetched again
+
+    later += 120
+    route.mock(return_value=httpx.Response(429))
+    got = client.fetch([cell], START)
+    assert got[cell].stale and got[cell].wind_mph[0] == 12
+
+
+@respx.mock
+def test_no_fallback_means_error():
+    respx.get(f"{BASE}/v1/forecast").mock(return_value=httpx.Response(500))
+    with pytest.raises(UpstreamServiceError):
+        OpenMeteoClient(BASE).fetch([(41.0, -100.0)], START)
 
 
 def test_hourly_matches_at_for_each_hour():
