@@ -229,9 +229,12 @@ validate input
   responses.
 - **The TomTom key never reaches the browser.** Address search goes through the API, which
   caches results for 24 hours and rate-limits requests.
-- **Few weather calls.** Points are snapped to a 0.1° grid (about 7 miles), de-duplicated across
-  the 3 routes and the heatmap, sent 100 locations per request, up to 4 requests in parallel,
-  and cached for 30 minutes. The departure advisor reuses the same forecasts.
+- **Few weather calls.** Open-Meteo's free tier counts every location as one call (600 a
+  minute, 5,000 an hour). Checkpoints are snapped to a 0.1° grid (about 7 miles) and
+  de-duplicated across the 3 routes, and heatmap squares that a route crosses reuse that
+  route's forecast. Locations go 100 per request, up to 4 requests in parallel. Forecasts are
+  fresh for 1 hour; on a 429 the client retries twice, then falls back to a copy up to 6 hours
+  old and says so in the plan's notices. The departure advisor reuses the same forecasts.
 - **Smooth map.** The heatmap is one GeoJSON source with a value for every hour. Moving the
   slider only changes the layer's paint expression, so no data is re-uploaded. Checkpoints are a
   GPU circle layer, not DOM markers. Route geometry is simplified (about 50 m) and responses are
@@ -374,7 +377,7 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173
 TOMTOM_API_KEY=your-tomtom-api-key
 
 # Optional tuning
-WEATHER_CACHE_SECONDS=1800
+WEATHER_CACHE_SECONDS=3600
 PLAN_RATE_LIMIT=20/min
 GEOCODE_RATE_LIMIT=120/min
 ```
@@ -428,7 +431,7 @@ VITE_MAP_STYLE_URL=
 | `DJANGO_DEBUG` | no | `false` | `true` for local development only. |
 | `DJANGO_ALLOWED_HOSTS` | no | `localhost,127.0.0.1` | Comma-separated host names. Render uses `.onrender.com`. |
 | `CORS_ALLOWED_ORIGINS` | in production | `http://localhost:5173` | Comma-separated origins allowed to call the API (your Vercel URL). |
-| `WEATHER_CACHE_SECONDS` | no | `1800` | How long forecasts are cached. |
+| `WEATHER_CACHE_SECONDS` | no | `3600` | How long a forecast counts as fresh. Older copies are kept 6 h as a fallback when Open-Meteo is rate limited. |
 | `PLAN_RATE_LIMIT` | no | `20/min` | Plan requests per client IP. |
 | `GEOCODE_RATE_LIMIT` | no | `120/min` | Address searches per client IP. |
 | `HTTP_TIMEOUT_SECONDS` | no | `20` | Timeout for TomTom and Open-Meteo calls. |
@@ -743,7 +746,7 @@ first, because the web app needs its URL.
 | "The routing provider rejected the server's API key." (`502`) | Key is wrong, or Routing / Search is not enabled for it | Check the key in the TomTom dashboard. |
 | Address search shows nothing | Query under 3 characters, the key is missing, or the place is outside the US and Canada | Type more, check the key, pick a US or Canadian place. |
 | "No truck route was found" (`422`) | No legal truck road between the points (for example, across water) | Pick other places. |
-| "The free weather service rate limit was reached" (`502`) | Open-Meteo's free per-minute limit | Wait a minute and retry; forecasts are cached for 30 minutes after that. |
+| "The free weather service is busy right now" (`502`) | Open-Meteo's free limit, with no older forecast to fall back on | Wait a minute and retry; forecasts are cached for 1 hour after that. |
 | `ImproperlyConfigured: DJANGO_SECRET_KEY must be set` | `DJANGO_DEBUG` is false and no secret key | Locally set `DJANGO_DEBUG=true` in `backend/.env`; in production set `DJANGO_SECRET_KEY`. |
 | `yarn dev` works but plans fail with "Cannot reach the server" | Django is not running on port 8000 | Start `python manage.py runserver` in `backend/`. |
 | Slider, switch, tabs or toggles look unstyled | `src/index.css` is missing the shadcn variants | Make sure `src/index.css` has `@import 'shadcn/tailwind.css';`. |

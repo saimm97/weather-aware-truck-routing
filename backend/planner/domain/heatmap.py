@@ -48,3 +48,28 @@ def corridor_grid(
         if len(cells) <= max_cells:
             return step, cells
         step = round(step + 0.1, 1)
+
+
+def share_route_cells(
+    step: float, grid: list[LatLon], route_cells: set[LatLon]
+) -> dict[LatLon, LatLon]:
+    """Map each heatmap square to the point whose forecast colours it.
+
+    A square that a route passes through reuses the route's own weather cell nearest its
+    centre, so the plan fetches that forecast once instead of twice (Open-Meteo counts every
+    location as one call). Squares away from the routes keep their own centre point.
+    """
+    nearest: dict[tuple[int, int], LatLon] = {}
+    for cell in sorted(route_cells):
+        key = (round(cell[0] / step), round(cell[1] / step))
+        centre = (key[0] * step, key[1] * step)
+        best = nearest.get(key)
+        if best is None or _dist2(cell, centre) < _dist2(best, centre):
+            nearest[key] = cell
+    return {
+        cell: nearest.get((round(cell[0] / step), round(cell[1] / step)), cell) for cell in grid
+    }
+
+
+def _dist2(a: LatLon, b: LatLon) -> float:
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2

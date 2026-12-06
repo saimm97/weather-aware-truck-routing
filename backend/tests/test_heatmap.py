@@ -1,7 +1,7 @@
 import math
 import time
 
-from planner.domain.heatmap import corridor_grid
+from planner.domain.heatmap import corridor_grid, share_route_cells
 
 from .fakes import straight_route
 
@@ -32,3 +32,13 @@ def test_grid_is_fast_for_long_overlapping_routes():
     _, cells = corridor_grid([base, detour, list(base)])
     assert time.perf_counter() - started < 2
     assert 0 < len(cells) <= 140
+
+
+def test_squares_on_a_route_reuse_the_nearest_route_cell():
+    grid = [(40.0, -100.0), (40.4, -100.0), (40.8, -100.0)]
+    route_cells = {(40.1, -100.1), (40.0, -99.9), (40.9, -100.0), (41.3, -100.0)}
+    sources = share_route_cells(0.4, grid, route_cells)
+    assert sources[(40.0, -100.0)] in {(40.1, -100.1), (40.0, -99.9)}
+    assert sources[(40.0, -100.0)] == (40.0, -99.9)  # nearest the centre wins
+    assert sources[(40.4, -100.0)] == (40.4, -100.0)  # no route here: keeps its own point
+    assert sources[(40.8, -100.0)] == (40.9, -100.0)

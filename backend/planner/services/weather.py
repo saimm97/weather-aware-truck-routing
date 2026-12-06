@@ -1,12 +1,19 @@
-"""Open-Meteo hourly forecast client (free, no API key), with batching and caching."""
+"""Open-Meteo hourly forecast client (free, no API key), with batching and caching.
+
+The free tier allows 600 calls a minute, 5,000 an hour and 10,000 a day, and it counts every
+location in a request as one call. So we fetch each grid cell once, keep it for an hour, retry
+briefly when the minute limit is hit, and fall back to an older copy (marked stale) rather than
+fail the whole plan.
+"""
 
 from __future__ import annotations
 
 import logging
 import math
+import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -28,7 +35,9 @@ HOURLY_VARIABLES = (
 WINDOW_DAYS = 6  # forecast window fetched per cell, starting at 00:00 UTC on departure day
 BATCH_SIZE = 100  # locations per HTTP request
 MAX_WORKERS = 4
-CACHE_VERSION = "v1"
+CACHE_VERSION = "v2"
+STALE_SECONDS = 6 * 3600  # how long an old forecast may still stand in when the API refuses
+RETRY_DELAYS_S = (2.0, 5.0)  # waits before retrying a 429, kept short for the browser timeout
 
 Cell = tuple[float, float]
 
@@ -64,6 +73,7 @@ class HourlySeries:
     snow_in: list[float | None]
     temp_f: list[float | None]
     weather_code: list[float | None]
+    stale: bool = False  # served from an older fetch because Open-Meteo refused a new one
 
     def _index(self, ts: float) -> int | None:
         if not self.times:
@@ -150,12 +160,14 @@ class OpenMeteoClient:
     def __init__(
         self,
         base_url: str,
-        cache_seconds: int = 1800,
+        cache_seconds: int = 3600,
         timeout: float = 20.0,
         http: httpx.Client | None = None,
+        retry_delays: tuple[float, ...] = RETRY_DELAYS_S,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.cache_seconds = cache_seconds
+        self.retry_delays = retry_delays
         self.http = http or httpx.Client(timeout=timeout, transport=httpx.HTTPTransport(retries=2))
 
     @staticmethod
@@ -163,31 +175,60 @@ class OpenMeteoClient:
         return f"om:{CACHE_VERSION}:{cell[0]:.4f}:{cell[1]:.4f}:{start:%Y%m%d}"
 
     def fetch(self, cells: Iterable[Cell], window_start: datetime) -> dict[Cell, HourlySeries]:
+        """Forecasts for every cell. Cache entries are (fetched_at, series): fresh for
+        cache_seconds, then kept up to STALE_SECONDS as a fallback for when the API refuses."""
         unique = sorted(set(cells))
-        result: dict[Cell, HourlySeries] = {}
         keys = {cell: self._cache_key(cell, window_start) for cell in unique}
         cached = cache.get_many(list(keys.values()))
-        missing = []
+        now = time.time()
+        result: dict[Cell, HourlySeries] = {}
+        fallback: dict[Cell, HourlySeries] = {}
         for cell in unique:
-            hit = cached.get(keys[cell])
-            if hit is not None:
-                result[cell] = hit
+            entry = cached.get(keys[cell])
+            if entry is None:
+                continue
+            fetched_at, series = entry
+            if now - fetched_at < self.cache_seconds:
+                result[cell] = series
             else:
-                missing.append(cell)
+                fallback[cell] = series
+        missing = [cell for cell in unique if cell not in result]
         logger.info(
             "weather cells=%d cached=%d to_fetch=%d", len(unique), len(result), len(missing)
         )
 
         batches = [missing[i : i + BATCH_SIZE] for i in range(0, len(missing), BATCH_SIZE)]
-        if batches:
-            with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(batches))) as pool:
-                for fetched in pool.map(lambda b: self._fetch_batch(b, window_start), batches):
-                    result.update(fetched)
-                    cache.set_many(
-                        {keys[cell]: series for cell, series in fetched.items()},
-                        self.cache_seconds,
-                    )
+        if not batches:
+            return result
+        error: UpstreamServiceError | None = None
+        with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(batches))) as pool:
+            results = pool.map(lambda b: self._fetch_or_error(b, window_start), batches)
+            for batch, fetched in zip(batches, results, strict=True):
+                if isinstance(fetched, UpstreamServiceError):
+                    error = fetched
+                    for cell in batch:
+                        if cell in fallback:
+                            result[cell] = replace(fallback[cell], stale=True)
+                    continue
+                result.update(fetched)
+                fetched_at = time.time()
+                cache.set_many(
+                    {keys[cell]: (fetched_at, series) for cell, series in fetched.items()},
+                    STALE_SECONDS,
+                )
+        if error is not None and len(result) < len(unique):
+            raise error  # some cells have neither a new nor an old forecast
+        if error is not None:
+            logger.warning("Open-Meteo refused a fetch; served stale forecasts instead: %s", error)
         return result
+
+    def _fetch_or_error(
+        self, cells: list[Cell], window_start: datetime
+    ) -> dict[Cell, HourlySeries] | UpstreamServiceError:
+        try:
+            return self._fetch_batch(cells, window_start)
+        except UpstreamServiceError as exc:
+            return exc
 
     def _fetch_batch(self, cells: list[Cell], window_start: datetime) -> dict[Cell, HourlySeries]:
         end = window_start + timedelta(days=WINDOW_DAYS)
@@ -203,14 +244,21 @@ class OpenMeteoClient:
             "start_hour": window_start.strftime("%Y-%m-%dT%H:%M"),
             "end_hour": end.strftime("%Y-%m-%dT%H:%M"),
         }
-        try:
-            response = self.http.get(f"{self.base_url}/v1/forecast", params=params)
-        except httpx.HTTPError as exc:
-            logger.warning("Open-Meteo request failed: %s", exc)
-            raise UpstreamServiceError("The weather service is unreachable. Please retry.") from exc
+        for delay in (*self.retry_delays, None):
+            try:
+                response = self.http.get(f"{self.base_url}/v1/forecast", params=params)
+            except httpx.HTTPError as exc:
+                logger.warning("Open-Meteo request failed: %s", exc)
+                raise UpstreamServiceError(
+                    "The weather service is unreachable. Please retry."
+                ) from exc
+            if response.status_code != 429 or delay is None:
+                break
+            logger.info("Open-Meteo 429 (%s); retrying in %.0f s", response.text[:120], delay)
+            time.sleep(delay)
         if response.status_code == 429:
             raise UpstreamServiceError(
-                "The free weather service rate limit was reached. Please wait a minute and retry."
+                "The free weather service is busy right now. Please wait a minute and retry."
             )
         if response.status_code != 200:
             logger.warning("Open-Meteo %s: %s", response.status_code, response.text[:300])

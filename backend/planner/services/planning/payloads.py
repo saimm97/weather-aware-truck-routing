@@ -8,6 +8,7 @@ from shapely.geometry import LineString
 
 from ...domain.geo import METERS_PER_MILE, LatLon
 from ...domain.ranking import RouteSummary, explain
+from .evaluation import Forecasts
 from .inputs import PlanInput
 from .timing import TimedRoute
 
@@ -73,7 +74,9 @@ def recommendation(best: RouteSummary, ranked: list[RouteSummary], labels: dict)
     }
 
 
-def notices(route_count: int, max_routes: int, summaries: list[RouteSummary]) -> list[str]:
+def notices(
+    route_count: int, max_routes: int, summaries: list[RouteSummary], series: Forecasts
+) -> list[str]:
     out = []
     if route_count < max_routes:
         out.append(
@@ -84,5 +87,10 @@ def notices(route_count: int, max_routes: int, summaries: list[RouteSummary]) ->
     if unknown > 0:
         out.append(
             f"Weather was unavailable for {unknown:.0f} route miles; they are excluded from risk."
+        )
+    if any(forecast.stale for forecast in series.values()):
+        out.append(
+            "The free weather service is busy, so some forecasts are from an earlier fetch "
+            "(up to a few hours old). Plan again in a minute for the latest data."
         )
     return out
