@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
-import { AlertCircle, Moon, Sun, Truck } from 'lucide-react'
+import { AlertCircle, Truck } from 'lucide-react'
 import { useCallback, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ApiError, api } from '@/api/client'
 import type { Place, PlanRequest, PlanResponse } from '@/api/types'
@@ -88,15 +88,7 @@ export default function App() {
                 <p className="text-sm font-semibold">Weather-Aware Routing</p>
                 <p className="text-[11px] text-muted-foreground">Safest truck route by forecast</p>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ml-auto xl:hidden"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              >
-                {theme === 'dark' ? <Sun /> : <Moon />}
-              </Button>
+              <ThemeToggle theme={theme} onToggle={toggleTheme} className="ml-auto xl:hidden" />
             </div>
             <div className="w-full min-w-0 xl:flex-1">
               <PlannerBar
@@ -107,15 +99,7 @@ export default function App() {
                 errors={errors}
               />
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden xl:inline-flex"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            >
-              {theme === 'dark' ? <Sun /> : <Moon />}
-            </Button>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} className="hidden xl:inline-flex" />
           </div>
         </header>
 

@@ -1,5 +1,6 @@
 import type { RouteSummary } from '@/api/types'
 import { RISK_LEVELS } from '@/lib/risk'
+import { cn } from '@/lib/utils'
 
 const KEYS: (keyof RouteSummary)[] = [
   'low_miles',
@@ -14,7 +15,7 @@ export function RiskMixBar({ summary, className }: { summary: RouteSummary; clas
   const total = values.reduce((a, b) => a + b, 0) || 1
   return (
     <div
-      className={`flex h-1.5 w-full overflow-hidden rounded-full bg-muted ${className ?? ''}`}
+      className={cn('flex h-1.5 w-full overflow-hidden rounded-full bg-muted', className)}
       role="img"
       aria-label={RISK_LEVELS.map((l, i) => `${l.label} ${Math.round(values[i])} mi`).join(', ')}
     >

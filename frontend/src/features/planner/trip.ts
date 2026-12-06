@@ -1,5 +1,6 @@
 import type { IntervalMiles, Place, PlanRequest } from '@/api/types'
 import { nextFullHour, toLocalInputValue } from '@/lib/format'
+import { DAY_MS, HOUR_MS } from '@/lib/time'
 
 /** What the user is editing in the trip bar (strings mirror the inputs). */
 export interface TripDraft {
@@ -12,7 +13,6 @@ export interface TripDraft {
 }
 
 export const MAX_DAYS_AHEAD = 7
-const DAY_MS = 86_400_000
 
 export function newDraft(): TripDraft {
   return {
@@ -38,7 +38,7 @@ export function validateDraft(
   if (draft.load.trim() === '' || !Number.isFinite(loadLb) || loadLb < 0 || loadLb > 80_000)
     errors.load = 'Load must be 0 to 80,000 lb.'
   if (Number.isNaN(departAt.getTime())) errors.departure = 'Enter a departure time.'
-  else if (departAt.getTime() < now - 3_600_000) errors.departure = 'Departure is in the past.'
+  else if (departAt.getTime() < now - HOUR_MS) errors.departure = 'Departure is in the past.'
   else if (departAt.getTime() > now + MAX_DAYS_AHEAD * DAY_MS)
     errors.departure = `Forecasts reach ${MAX_DAYS_AHEAD} days ahead.`
   if (Object.keys(errors).length || !draft.origin || !draft.destination) return { errors }

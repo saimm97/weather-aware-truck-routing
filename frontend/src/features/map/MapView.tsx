@@ -13,11 +13,13 @@ import Map, {
 } from 'react-map-gl/maplibre'
 import { Truck } from 'lucide-react'
 import type { PlanResponse } from '@/api/types'
+import { RiskBadge } from '@/components/RiskBadge'
 import type { Theme } from '@/hooks/useTheme'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { heatmapToGeoJSON, radiusExpression, weightExpression, type HeatMetric } from '@/lib/heatmap'
 import { truckPositionAt } from '@/lib/position'
 import { riskGradient, riskInfo } from '@/lib/risk'
+import { slotTime } from '@/lib/time'
 
 // Free, keyless OpenFreeMap vector styles. VITE_MAP_STYLE_URL overrides both if set.
 const MAP_STYLES: Record<Theme, string> = {
@@ -161,8 +163,8 @@ export function MapView({
   const popupRoute = plan?.routes.find((r) => r.id === popupRef?.routeId)
   const popupCp = popupRoute?.checkpoints[popupRef?.index ?? -1]
 
-  const slotTime = plan ? Date.parse(plan.heatmap.start) + hour * 3_600_000 : 0
-  const truck = selectedRoute ? truckPositionAt(selectedRoute, slotTime) : null
+  const truckTime = plan ? slotTime(plan.heatmap.start, hour) : 0
+  const truck = selectedRoute ? truckPositionAt(selectedRoute, truckTime) : null
 
   const onClick = (e: MapLayerMouseEvent) => {
     const feature = e.features?.[0]
@@ -342,12 +344,7 @@ export function MapView({
               <p className="font-semibold">
                 {popupRoute.label} · mile {Math.round(popupCp.mile)}
               </p>
-              <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
-                style={{ backgroundColor: riskInfo(popupCp.level).color }}
-              >
-                {riskInfo(popupCp.level).label}
-              </span>
+              <RiskBadge level={popupCp.level} className="px-2" />
             </div>
             <p className="text-muted-foreground">ETA {formatDateTime(popupCp.eta)}</p>
             {popupCp.weather && (
