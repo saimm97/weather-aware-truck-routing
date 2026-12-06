@@ -73,8 +73,7 @@ export default function App() {
               <div className="absolute right-3 bottom-8 left-3">
                 <TimelineDock
                   route={selectedRoute}
-                  start={plan.heatmap.start}
-                  hours={plan.heatmap.hours}
+                  heatmap={plan.heatmap}
                   hour={view.hour}
                   onHourChange={view.onHourChange}
                   metric={view.metric}
