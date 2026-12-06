@@ -16,8 +16,9 @@ recommends one route and explains why.
 > it every 10 minutes to keep it awake. If it was asleep anyway, the first request can take up
 > to a minute; the app shows a "Waking up the API server" banner while it waits.
 
-**Try it in 10 seconds:** open the live app, click one of the demo trips on the welcome card
-(for example **Chicago → Denver**), and the plan loads straight away.
+**Try it in 10 seconds:** open the live app, click **Open the planner**, then click one of the
+demo trips on the welcome card (for example **Chicago → Denver**), and the plan loads straight
+away. The planner also has its own link: `/#/plan`.
 
 ---
 
