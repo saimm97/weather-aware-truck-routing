@@ -77,6 +77,12 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 TOMTOM_API_KEY = os.getenv("TOMTOM_API_KEY", "")
 TOMTOM_BASE_URL = os.getenv("TOMTOM_BASE_URL", "https://api.tomtom.com")
 OPEN_METEO_BASE_URL = os.getenv("OPEN_METEO_BASE_URL", "https://api.open-meteo.com")
+# auto: Open-Meteo, with MET Norway for points it refuses. open-meteo: no backup.
+# met-norway: skip Open-Meteo (handy to check the backup on the live server).
+WEATHER_PROVIDER = os.getenv("WEATHER_PROVIDER", "auto").strip().lower()
+MET_NORWAY_BASE_URL = os.getenv("MET_NORWAY_BASE_URL", "https://api.met.no")
+# MET Norway asks for an app name plus a contact link or email, or it may block the app.
+MET_NORWAY_USER_AGENT = os.getenv("MET_NORWAY_USER_AGENT", "weather-aware-truck-routing/1.0")
 WEATHER_CACHE_SECONDS = int(os.getenv("WEATHER_CACHE_SECONDS", "3600"))
 HTTP_TIMEOUT_SECONDS = float(os.getenv("HTTP_TIMEOUT_SECONDS", "20"))
 

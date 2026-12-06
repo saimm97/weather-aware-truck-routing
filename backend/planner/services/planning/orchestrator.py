@@ -13,7 +13,7 @@ from .advisor import departure_advisor
 from .evaluation import evaluate
 from .heatmap import heatmap_payload
 from .inputs import PlanInput
-from .payloads import notices, recommendation, route_payload
+from .payloads import notices, recommendation, route_payload, weather_sources
 from .timing import time_route
 
 ROUTE_IDS = ("A", "B", "C")
@@ -63,7 +63,7 @@ def build_plan(inp: PlanInput, routing: TomTomClient, weather: OpenMeteoClient) 
             "interval_miles": inp.interval_miles,
             "hos_enabled": inp.hos_enabled,
             "gross_weight_lb_sent_to_router": inp.gross_weight_lb,
-            "providers": {"routing": "TomTom", "weather": "Open-Meteo"},
+            "providers": {"routing": "TomTom", "weather": weather_sources(series)},
             "generated_at": datetime.now(UTC).isoformat(),
         },
     }

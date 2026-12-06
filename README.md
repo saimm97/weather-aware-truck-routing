@@ -233,8 +233,13 @@ validate input
   minute, 5,000 an hour). Checkpoints are snapped to a 0.1° grid (about 7 miles) and
   de-duplicated across the 3 routes, and heatmap squares that a route crosses reuse that
   route's forecast. Locations go 100 per request, up to 4 requests in parallel. Forecasts are
-  fresh for 1 hour; on a 429 the client retries twice, then falls back to a copy up to 6 hours
-  old and says so in the plan's notices. The departure advisor reuses the same forecasts.
+  fresh for 1 hour. The departure advisor reuses the same forecasts.
+- **A backup weather source.** The free quota is per outgoing IP, and free hosts share IPs, so
+  it can run out for the day. On a minute-limit 429 the client retries twice (2 s, 5 s). Points
+  Open-Meteo still refuses come from [MET Norway](https://api.met.no) (keyless, global), mapped
+  onto the same hourly series; after a final 429, Open-Meteo is skipped for 1 to 10 minutes. If
+  both fail, a forecast up to 6 hours old is used. The plan's notices say when either happens,
+  and `meta.providers.weather` names the sources used.
 - **Smooth map.** The heatmap is one GeoJSON source with a value for every hour. Moving the
   slider only changes the layer's paint expression, so no data is re-uploaded. Checkpoints are a
   GPU circle layer, not DOM markers. Route geometry is simplified (about 50 m) and responses are
@@ -297,7 +302,8 @@ validate input
 │   │   │   │   ├── heatmap.py      #   0-48 h heatmap cells
 │   │   │   │   └── advisor.py      #   departure advisor (next 24 h)
 │   │   │   ├── tomtom.py           # truck routing + geocoding client
-│   │   │   ├── weather.py          # Open-Meteo client (batching, caching)
+│   │   │   ├── weather.py          # Open-Meteo client (batching, caching, fallbacks)
+│   │   │   ├── metno.py            # MET Norway backup weather source
 │   │   │   └── clients.py          # builds clients from settings
 │   │   ├── serializers.py          # request validation -> PlanInput
 │   │   ├── views.py                # health, geocode, plan endpoints
@@ -436,7 +442,9 @@ VITE_MAP_STYLE_URL=
 | `GEOCODE_RATE_LIMIT` | no | `120/min` | Address searches per client IP. |
 | `HTTP_TIMEOUT_SECONDS` | no | `20` | Timeout for TomTom and Open-Meteo calls. |
 | `LOG_LEVEL` | no | `INFO` | Python log level. |
-| `TOMTOM_BASE_URL`, `OPEN_METEO_BASE_URL` | no | public APIs | Override provider URLs (useful for testing). |
+| `WEATHER_PROVIDER` | no | `auto` | `auto`: Open-Meteo with MET Norway as backup. `open-meteo`: no backup. `met-norway`: skip Open-Meteo (to check the backup). |
+| `MET_NORWAY_USER_AGENT` | no | `weather-aware-truck-routing/1.0` | MET Norway asks for an app name plus a contact link or email in the User-Agent. |
+| `TOMTOM_BASE_URL`, `OPEN_METEO_BASE_URL`, `MET_NORWAY_BASE_URL` | no | public APIs | Override provider URLs (useful for testing). |
 
 **Frontend** (Vercel project settings in production)
 
@@ -746,7 +754,8 @@ first, because the web app needs its URL.
 | "The routing provider rejected the server's API key." (`502`) | Key is wrong, or Routing / Search is not enabled for it | Check the key in the TomTom dashboard. |
 | Address search shows nothing | Query under 3 characters, the key is missing, or the place is outside the US and Canada | Type more, check the key, pick a US or Canadian place. |
 | "No truck route was found" (`422`) | No legal truck road between the points (for example, across water) | Pick other places. |
-| "The free weather service is busy right now" (`502`) | Open-Meteo's free limit, with no older forecast to fall back on | Wait a minute and retry; forecasts are cached for 1 hour after that. |
+| "The free weather service(s) are busy right now" (`502`) | Open-Meteo's free limit, and MET Norway also failed, with no older forecast to fall back on | Wait a minute and retry; forecasts are cached for 1 hour after that. |
+| Notice: "Weather for N of M forecast points comes from MET Norway" | Open-Meteo refused (often its daily limit on a shared host IP) | Nothing to do; results use the backup source. |
 | `ImproperlyConfigured: DJANGO_SECRET_KEY must be set` | `DJANGO_DEBUG` is false and no secret key | Locally set `DJANGO_DEBUG=true` in `backend/.env`; in production set `DJANGO_SECRET_KEY`. |
 | `yarn dev` works but plans fail with "Cannot reach the server" | Django is not running on port 8000 | Start `python manage.py runserver` in `backend/`. |
 | Slider, switch, tabs or toggles look unstyled | `src/index.css` is missing the shadcn variants | Make sure `src/index.css` has `@import 'shadcn/tailwind.css';`. |
@@ -783,7 +792,9 @@ first, because the web app needs its URL.
 - **Routing and geocoding:** © [TomTom](https://developer.tomtom.com) (Routing API, truck mode;
   Search API, geocoding).
 - **Weather:** [Weather data by Open-Meteo.com](https://open-meteo.com/) (hourly forecast API),
-  licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Backup source:
+  [MET Norway](https://api.met.no) Locationforecast, licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Map tiles:** © [OpenFreeMap](https://openfreemap.org), ©
   [OpenMapTiles](https://openmaptiles.org), data ©
   [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

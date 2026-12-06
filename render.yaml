@@ -21,3 +21,7 @@ services:
         sync: false # set to your Vercel URL, e.g. https://your-app.vercel.app
       - key: TOMTOM_API_KEY
         sync: false # paste in the Render dashboard; never commit it
+      - key: WEATHER_PROVIDER
+        value: auto # open-meteo | met-norway to force one source
+      - key: MET_NORWAY_USER_AGENT
+        sync: false # app name plus a contact link or email, as MET Norway's terms ask

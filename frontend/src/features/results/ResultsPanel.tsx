@@ -71,8 +71,8 @@ export const ResultsPanel = memo(function ResultsPanel({
       </Tabs>
 
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Routing © TomTom · Weather © Open-Meteo.com (CC BY 4.0) · Map © OpenFreeMap, OpenMapTiles,
-        OpenStreetMap contributors
+        Routing © TomTom · Weather © Open-Meteo.com, backup MET Norway (CC BY 4.0) · Map © OpenFreeMap,
+        OpenMapTiles, OpenStreetMap contributors
       </p>
     </div>
   )
