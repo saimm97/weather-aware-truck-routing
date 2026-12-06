@@ -13,16 +13,24 @@ from .geo import LatLon
 CORRIDOR_BUFFER_DEG = 0.6
 MAX_CELLS = 140
 MIN_STEP_DEG = 0.2
+SIMPLIFY_DEG = 0.01
 
 
 def corridor_grid(
     routes: list[list[LatLon]], max_cells: int = MAX_CELLS, buffer_deg: float = CORRIDOR_BUFFER_DEG
 ) -> tuple[float, list[LatLon]]:
     """Return (grid step in degrees, cell centres as (lat, lon)) inside the trip corridor."""
-    lines = [LineString([(lon, lat) for lat, lon in pts]) for pts in routes if len(pts) >= 2]
+    # Simplify each route before the union. Alternatives share long stretches of road, and a
+    # union of overlapping full-resolution polylines (tens of thousands of points) needs
+    # gigabytes of memory. At 0.01 deg (about 1 km) the corridor shape does not change.
+    lines = [
+        LineString([(lon, lat) for lat, lon in pts]).simplify(SIMPLIFY_DEG)
+        for pts in routes
+        if len(pts) >= 2
+    ]
     if not lines:
         return MIN_STEP_DEG, []
-    corridor = unary_union(lines).simplify(0.01).buffer(buffer_deg)
+    corridor = unary_union(lines).simplify(SIMPLIFY_DEG).buffer(buffer_deg)
     inside = prep(corridor)
     min_lon, min_lat, max_lon, max_lat = corridor.bounds
 
