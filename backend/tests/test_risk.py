@@ -1,3 +1,5 @@
+from itertools import product
+
 import pytest
 
 from planner.domain.risk import (
@@ -6,6 +8,7 @@ from planner.domain.risk import (
     classify_rain,
     classify_snow,
     classify_wind,
+    risk_level,
 )
 
 L, M, H, S, N = (
@@ -88,3 +91,13 @@ def test_load_rules(wind, load, level):
 def test_load_rule_never_lowers_a_worse_condition():
     # Heavy rain is No Travel already; the 35-44 mph Severe rule must not downgrade it.
     assert assess_conditions(40, 1.5, 0, 50_000).level == N
+
+
+def test_risk_level_matches_assess_conditions_everywhere():
+    """The fast level-only path must agree with the full assessment, band edges included."""
+    winds = [0, 24.9, 25, 34.9, 35, 40, 44.9, 45, 50, 54.9, 55, 70]
+    rains = [0, 0.1, 0.25, 0.5, 0.99, 1.0, 1.01]
+    snows = [0, 0.5, 1.0, 2.0, 3.0, 3.1]
+    loads = [0, 30_000, 30_001, 40_000, 40_001, 80_000]
+    for wind, rain, snow, load in product(winds, rains, snows, loads):
+        assert risk_level(wind, rain, snow, load) == assess_conditions(wind, rain, snow, load).level

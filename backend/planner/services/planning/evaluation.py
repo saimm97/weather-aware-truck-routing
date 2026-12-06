@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from ...domain.ranking import RiskSegment, RouteSummary, summarize
-from ...domain.risk import assess_conditions
+from ...domain.risk import assess_conditions, risk_level
 from ..weather import HourlySeries, WeatherSample
 from .inputs import PlanInput
 from .timing import Cell, TimedRoute
@@ -36,6 +36,10 @@ def evaluate(
         sample = sample_for(series, tc.cell, eta)
         if sample is None:
             level, reasons = None, ["Weather unavailable"]
+        elif not detailed:
+            level = risk_level(
+                sample.wind_mph, sample.rain_in_hr, sample.snow_in_hr, inp.load_weight_lb
+            )
         else:
             risk = assess_conditions(
                 sample.wind_mph, sample.rain_in_hr, sample.snow_in_hr, inp.load_weight_lb
