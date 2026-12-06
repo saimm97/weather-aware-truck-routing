@@ -2,7 +2,6 @@ import type { Place } from '../api/types'
 
 const city = (label: string, lat: number, lon: number): Place => ({ label, lat, lon })
 
-
 export const DEMO_TRIPS: { name: string; origin: Place; destination: Place }[] = [
   {
     name: 'Chicago → Denver',
