@@ -1,4 +1,5 @@
-import { Pause, Play } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, ChevronUp, Pause, Play } from 'lucide-react'
 import type { RouteOption } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format'
@@ -30,6 +31,7 @@ export function TimelineDock(props: Props) {
   const playback = usePlayback(hour, hours, onHourChange)
   const time = new Date(slotTime(start, hour))
   const truck = truckPositionAt(route, time.getTime())
+  const [chartOpen, setChartOpen] = useState(true)
 
   return (
     <div className="rounded-2xl border bg-card/95 p-3 text-card-foreground shadow-xl backdrop-blur">
@@ -66,17 +68,26 @@ export function TimelineDock(props: Props) {
       />
 
       <div className="mt-2 border-t pt-2">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-medium text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2 h-7 text-xs font-medium text-muted-foreground"
+            onClick={() => setChartOpen((open) => !open)}
+            aria-expanded={chartOpen}
+          >
+            {chartOpen ? <ChevronDown /> : <ChevronUp />}
             Risk along {route.label} · weather at the truck's ETA
-          </p>
-          <RiskLegend />
+          </Button>
+          {chartOpen && <RiskLegend />}
         </div>
-        <TripProfile
-          route={route}
-          truckMile={truck.state === 'driving' ? truck.mile : null}
-          onHover={props.onHoverCheckpoint}
-        />
+        {chartOpen && (
+          <TripProfile
+            route={route}
+            truckMile={truck.state === 'driving' ? truck.mile : null}
+            onHover={props.onHoverCheckpoint}
+          />
+        )}
       </div>
     </div>
   )

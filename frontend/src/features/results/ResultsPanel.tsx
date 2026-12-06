@@ -18,7 +18,7 @@ export function ResultsPanel({ plan, selectedId, onSelect, activeCheckpoint, onA
   const best = plan.routes.find((r) => r.id === plan.recommendation.route_id)!
   const selected = plan.routes.find((r) => r.id === selectedId) ?? best
   return (
-    <div className="grid gap-5 p-4">
+    <div className="grid gap-5 p-4 pt-3">
       <RecommendationHero plan={plan} route={best} />
 
       {plan.notices.map((n) => (
