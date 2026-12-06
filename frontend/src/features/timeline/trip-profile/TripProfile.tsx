@@ -27,6 +27,7 @@ export function TripProfile({ route, truckMile, onHover }: Props) {
   const ticks = useMemo(() => mileTicks(total, scale.plotW), [total, scale.plotW])
 
   const hover = (index: number | null) => {
+    if (index === hovered) return // mousemove fires per pixel; only report a new checkpoint
     setHovered(index)
     onHover(index)
   }

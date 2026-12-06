@@ -44,17 +44,12 @@ def departure_advisor(
 ) -> dict:
     options = [_option_at(offset_h, routes, inp, series) for offset_h in ADVISOR_OFFSETS_H]
     best = min(options, key=lambda o: (o.risk_key(), o.offset_hours))
-    now = options[0].as_dict()
-    chosen = best.as_dict()
+    now, chosen = options[0].as_dict(), best.as_dict()
     if best.offset_hours == 0:
         message = "Leaving now is already the lowest-risk departure in the next 24 hours."
     else:
-        message = (
-            f"Leaving {best.offset_hours} h later on {labels[best.best.route_id]} "
-            f"cuts Severe miles from {now['severe_miles']:.0f} to "
-            f"{chosen['severe_miles']:.0f} and High miles from "
-            f"{now['high_miles']:.0f} to {chosen['high_miles']:.0f}."
-        )
+        route = labels[best.best.route_id]
+        message = advisor_message(best.offset_hours, route, now, chosen)
     return {
         "options": [o.as_dict() for o in options],
         "best_offset_hours": best.offset_hours,
@@ -73,3 +68,32 @@ def _option_at(
         departure_at=inp.departure_at + timedelta(hours=offset_h),
         best=rank(summaries)[0],
     )
+
+
+RISK_MILES = (("No Travel", "no_travel_miles"), ("Severe", "severe_miles"), ("High", "high_miles"))
+
+
+def advisor_message(offset_hours: int, route: str, now: dict, later: dict) -> str:
+    """What leaving later changes, in whole miles: the cuts first, then anything that rises."""
+    cuts, rises = [], []
+    for label, key in RISK_MILES:
+        before, after = round(now[key]), round(later[key])
+        if after < before:
+            cuts.append(f"{label} miles from {before} to {after}")
+        elif after > before:
+            rises.append(f"{label} miles rise from {before} to {after}")
+    lead = f"Leaving {offset_hours} h later on {route}"
+    if cuts:
+        message = f"{lead} cuts {_join(cuts)}."
+    else:
+        message = (
+            f"{lead} lowers the average risk from {now['avg_risk']:.2f} to {later['avg_risk']:.2f}."
+        )
+    if rises:
+        rise_text = _join(rises)
+        message += f" {rise_text[0].upper()}{rise_text[1:]}."
+    return message
+
+
+def _join(parts: list[str]) -> str:
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]

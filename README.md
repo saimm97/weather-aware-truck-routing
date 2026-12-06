@@ -7,16 +7,17 @@ recommends one route and explains why.
 
 | | |
 |---|---|
-| **Live app** | https://YOUR-APP.vercel.app |
-| **API health check** | https://YOUR-API.onrender.com/api/health/ |
+| **Live app** | https://weather-aware-truck-routing-two-eosin.vercel.app |
+| **API health check** | https://truck-routing-api-akdn.onrender.com/api/health/ |
 | **Walkthrough video (Loom)** | https://www.loom.com/share/YOUR-VIDEO-ID |
 
 > **First load can be slow.** The API runs on Render's free plan, which sleeps after 15 idle
-> minutes. The first request after that can take up to a minute. The app shows a
-> "Waking up the API server" banner while it waits, then works normally.
+> minutes. A scheduled GitHub Action ([`keep-warm.yml`](.github/workflows/keep-warm.yml)) pings
+> it every 10 minutes to keep it awake. If it was asleep anyway, the first request can take up
+> to a minute; the app shows a "Waking up the API server" banner while it waits.
 
 **Try it in 10 seconds:** open the live app, click one of the demo trips on the welcome card
-(for example **Chicago → Denver**), then click **Plan route**.
+(for example **Chicago → Denver**), and the plan loads straight away.
 
 ---
 

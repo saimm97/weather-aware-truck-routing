@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { ArrowLeftRight, CalendarClock, Flag, Loader2, MapPin, Search, Weight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -47,8 +47,8 @@ function Field({
   )
 }
 
-/** One search-style bar holding every trip input, like a flight search. */
-export function PlannerBar({ draft, onChange, onSubmit, loading, errors }: Props) {
+/** One search-style bar holding every trip input, like a flight search. Memoised: it skips slider moves. */
+export const PlannerBar = memo(function PlannerBar({ draft, onChange, onSubmit, loading, errors }: Props) {
   const set = <K extends keyof TripDraft>(key: K, value: TripDraft[K]) => onChange({ ...draft, [key]: value })
   const [now] = useState(() => new Date())
 
@@ -157,4 +157,4 @@ export function PlannerBar({ draft, onChange, onSubmit, loading, errors }: Props
       </Button>
     </form>
   )
-}
+})
