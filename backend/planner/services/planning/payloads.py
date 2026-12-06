@@ -88,9 +88,21 @@ def notices(
         out.append(
             f"Weather was unavailable for {unknown:.0f} route miles; they are excluded from risk."
         )
+    backup = sum(1 for forecast in series.values() if forecast.source != "Open-Meteo")
+    if backup:
+        out.append(
+            f"Weather for {backup} of {len(series)} forecast points comes from MET Norway "
+            "(api.met.no, CC BY 4.0), the backup source, because Open-Meteo was not available."
+        )
     if any(forecast.stale for forecast in series.values()):
         out.append(
             "The free weather service is busy, so some forecasts are from an earlier fetch "
             "(up to a few hours old). Plan again in a minute for the latest data."
         )
     return out
+
+
+def weather_sources(series: Forecasts) -> str:
+    """Providers behind this plan's forecasts, e.g. "Open-Meteo" or "Open-Meteo + MET Norway"."""
+    names = sorted({f.source for f in series.values()}, key=lambda n: n != "Open-Meteo")
+    return " + ".join(names or ["Open-Meteo"])

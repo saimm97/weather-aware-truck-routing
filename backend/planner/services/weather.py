@@ -1,9 +1,10 @@
 """Open-Meteo hourly forecast client (free, no API key), with batching and caching.
 
 The free tier allows 600 calls a minute, 5,000 an hour and 10,000 a day, and it counts every
-location in a request as one call. So we fetch each grid cell once, keep it for an hour, retry
-briefly when the minute limit is hit, and fall back to an older copy (marked stale) rather than
-fail the whole plan.
+location in a request as one call, per outgoing IP. On a shared host that quota can run out for
+the day. So we fetch each grid cell once and keep it for an hour, retry briefly on the minute
+limit, then ask a backup source (MET Norway, see metno.py) for the cells Open-Meteo refused, and
+only then fall back to an older copy (marked stale) rather than fail the whole plan.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from typing import Protocol
 
 import httpx
 from django.core.cache import cache
@@ -38,6 +40,9 @@ MAX_WORKERS = 4
 CACHE_VERSION = "v2"
 STALE_SECONDS = 6 * 3600  # how long an old forecast may still stand in when the API refuses
 RETRY_DELAYS_S = (2.0, 5.0)  # waits before retrying a 429, kept short for the browser timeout
+COOLDOWN_KEY = f"om:{CACHE_VERSION}:cooldown"
+COOLDOWN_S = {"minute": 60, "other": 600}  # skip Open-Meteo for this long after a final 429
+SOURCE = "Open-Meteo"
 
 Cell = tuple[float, float]
 
@@ -73,7 +78,8 @@ class HourlySeries:
     snow_in: list[float | None]
     temp_f: list[float | None]
     weather_code: list[float | None]
-    stale: bool = False  # served from an older fetch because Open-Meteo refused a new one
+    stale: bool = False  # served from an older fetch because no source answered this time
+    source: str = SOURCE  # which provider the numbers came from
 
     def _index(self, ts: float) -> int | None:
         if not self.times:
@@ -156,7 +162,14 @@ def parse_location(payload: dict) -> HourlySeries:
     )
 
 
+class BackupSource(Protocol):
+    def fetch(self, cells: list[Cell], window_start: datetime) -> dict[Cell, HourlySeries]: ...
+
+
 class OpenMeteoClient:
+    """Open-Meteo first, then the backup source, then stale cache. use_primary=False skips
+    Open-Meteo (WEATHER_PROVIDER=met-norway) so the backup can be tried on its own."""
+
     def __init__(
         self,
         base_url: str,
@@ -164,10 +177,14 @@ class OpenMeteoClient:
         timeout: float = 20.0,
         http: httpx.Client | None = None,
         retry_delays: tuple[float, ...] = RETRY_DELAYS_S,
+        backup: BackupSource | None = None,
+        use_primary: bool = True,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.cache_seconds = cache_seconds
         self.retry_delays = retry_delays
+        self.backup = backup
+        self.use_primary = use_primary
         self.http = http or httpx.Client(timeout=timeout, transport=httpx.HTTPTransport(retries=2))
 
     @staticmethod
@@ -175,14 +192,14 @@ class OpenMeteoClient:
         return f"om:{CACHE_VERSION}:{cell[0]:.4f}:{cell[1]:.4f}:{start:%Y%m%d}"
 
     def fetch(self, cells: Iterable[Cell], window_start: datetime) -> dict[Cell, HourlySeries]:
-        """Forecasts for every cell. Cache entries are (fetched_at, series): fresh for
-        cache_seconds, then kept up to STALE_SECONDS as a fallback for when the API refuses."""
+        """Forecasts for every cell. Cache entries are (fetched_at, series), from either source:
+        fresh for cache_seconds, then kept up to STALE_SECONDS for when no source answers."""
         unique = sorted(set(cells))
         keys = {cell: self._cache_key(cell, window_start) for cell in unique}
         cached = cache.get_many(list(keys.values()))
         now = time.time()
         result: dict[Cell, HourlySeries] = {}
-        fallback: dict[Cell, HourlySeries] = {}
+        old: dict[Cell, HourlySeries] = {}
         for cell in unique:
             entry = cached.get(keys[cell])
             if entry is None:
@@ -191,36 +208,58 @@ class OpenMeteoClient:
             if now - fetched_at < self.cache_seconds:
                 result[cell] = series
             else:
-                fallback[cell] = series
+                old[cell] = series
         missing = [cell for cell in unique if cell not in result]
         logger.info(
             "weather cells=%d cached=%d to_fetch=%d", len(unique), len(result), len(missing)
         )
-
-        batches = [missing[i : i + BATCH_SIZE] for i in range(0, len(missing), BATCH_SIZE)]
-        if not batches:
+        if not missing:
             return result
+
+        def keep(fetched: dict[Cell, HourlySeries]) -> None:
+            result.update(fetched)
+            fetched_at = time.time()
+            cache.set_many(
+                {keys[cell]: (fetched_at, series) for cell, series in fetched.items()},
+                STALE_SECONDS,
+            )
+
         error: UpstreamServiceError | None = None
+        if self._primary_available():
+            error = self._fetch_primary(missing, window_start, keep)
+        else:
+            error = UpstreamServiceError("Open-Meteo is skipped for now.")
+        refused = [cell for cell in missing if cell not in result]
+        if refused and self.backup is not None:
+            try:
+                keep(self.backup.fetch(refused, window_start))
+                logger.warning("weather: %d cells came from the backup source", len(refused))
+            except UpstreamServiceError as exc:
+                error = exc
+        for cell in refused:
+            if cell not in result and cell in old:
+                result[cell] = replace(old[cell], stale=True)
+        if len(result) < len(unique):
+            raise error or UpstreamServiceError("The weather service returned no data.")
+        return result
+
+    def _primary_available(self) -> bool:
+        # With no backup there is nothing better to do than try Open-Meteo anyway.
+        return self.use_primary and (self.backup is None or not cache.get(COOLDOWN_KEY))
+
+    def _fetch_primary(
+        self, cells: list[Cell], window_start: datetime, keep
+    ) -> UpstreamServiceError | None:
+        batches = [cells[i : i + BATCH_SIZE] for i in range(0, len(cells), BATCH_SIZE)]
+        error = None
         with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(batches))) as pool:
             results = pool.map(lambda b: self._fetch_or_error(b, window_start), batches)
-            for batch, fetched in zip(batches, results, strict=True):
+            for fetched in results:
                 if isinstance(fetched, UpstreamServiceError):
                     error = fetched
-                    for cell in batch:
-                        if cell in fallback:
-                            result[cell] = replace(fallback[cell], stale=True)
-                    continue
-                result.update(fetched)
-                fetched_at = time.time()
-                cache.set_many(
-                    {keys[cell]: (fetched_at, series) for cell, series in fetched.items()},
-                    STALE_SECONDS,
-                )
-        if error is not None and len(result) < len(unique):
-            raise error  # some cells have neither a new nor an old forecast
-        if error is not None:
-            logger.warning("Open-Meteo refused a fetch; served stale forecasts instead: %s", error)
-        return result
+                else:
+                    keep(fetched)
+        return error
 
     def _fetch_or_error(
         self, cells: list[Cell], window_start: datetime
@@ -252,7 +291,11 @@ class OpenMeteoClient:
                 raise UpstreamServiceError(
                     "The weather service is unreachable. Please retry."
                 ) from exc
-            if response.status_code != 429 or delay is None:
+            if response.status_code != 429:
+                break
+            minute_limit = "minutely" in response.text.lower()
+            if delay is None or not minute_limit:  # hourly/daily limits will not clear in seconds
+                cache.set(COOLDOWN_KEY, True, COOLDOWN_S["minute" if minute_limit else "other"])
                 break
             logger.info("Open-Meteo 429 (%s); retrying in %.0f s", response.text[:120], delay)
             time.sleep(delay)

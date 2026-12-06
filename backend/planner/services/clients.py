@@ -5,6 +5,7 @@ from functools import lru_cache
 from django.conf import settings
 
 from ..exceptions import ServiceNotConfigured
+from .metno import MetNorwayClient
 from .tomtom import TomTomClient
 from .weather import OpenMeteoClient
 
@@ -22,8 +23,18 @@ def get_tomtom_client() -> TomTomClient:
 
 @lru_cache(maxsize=1)
 def get_weather_client() -> OpenMeteoClient:
+    provider = settings.WEATHER_PROVIDER
+    backup = None
+    if provider != "open-meteo":
+        backup = MetNorwayClient(
+            base_url=settings.MET_NORWAY_BASE_URL,
+            user_agent=settings.MET_NORWAY_USER_AGENT,
+            timeout=settings.HTTP_TIMEOUT_SECONDS,
+        )
     return OpenMeteoClient(
         base_url=settings.OPEN_METEO_BASE_URL,
         cache_seconds=settings.WEATHER_CACHE_SECONDS,
         timeout=settings.HTTP_TIMEOUT_SECONDS,
+        backup=backup,
+        use_primary=provider != "met-norway",
     )
