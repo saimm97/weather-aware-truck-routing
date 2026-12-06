@@ -45,3 +45,9 @@ export function timeAtMile(route: RouteOption, mile: number): number {
   }
   return Date.parse(cps[cps.length - 1].eta)
 }
+
+/** Short status line for the dock, e.g. "truck at mile 412". */
+export function truckStatusLabel(truck: TruckPosition): string {
+  if (truck.state === 'driving') return `truck at mile ${Math.round(truck.mile)}`
+  return truck.state === 'arrived' ? 'truck has arrived' : 'before departure'
+}

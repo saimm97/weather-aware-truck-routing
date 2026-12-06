@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Checkpoint, RouteOption } from '@/api/types'
-import { timeAtMile, truckPositionAt } from './position'
+import { timeAtMile, truckPositionAt, truckStatusLabel } from './position'
 
 const cp = (index: number, lon: number, eta: string): Checkpoint => ({
   index,
@@ -35,5 +35,13 @@ describe('timeAtMile', () => {
   it('interpolates the clock time at a mile', () => {
     expect(new Date(timeAtMile(route, 5)).toISOString()).toBe('2026-12-05T01:00:00.000Z')
     expect(new Date(timeAtMile(route, 50)).toISOString()).toBe('2026-12-05T02:00:00.000Z')
+  })
+})
+
+describe('truckStatusLabel', () => {
+  it('describes each truck state', () => {
+    expect(truckStatusLabel({ lat: 0, lon: 0, mile: 412.4, state: 'driving' })).toBe('truck at mile 412')
+    expect(truckStatusLabel({ lat: 0, lon: 0, mile: 0, state: 'before' })).toBe('before departure')
+    expect(truckStatusLabel({ lat: 0, lon: 0, mile: 9, state: 'arrived' })).toBe('truck has arrived')
   })
 })
