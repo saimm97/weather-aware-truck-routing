@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { type ApiError, api } from '@/api/client'
 import { mapFieldErrors } from '@/api/errors'
 import type { Place, PlanRequest, PlanResponse } from '@/api/types'
@@ -16,11 +16,17 @@ export function useTripPlanner(onPlanned: (plan: PlanResponse) => void) {
     onError: (error) => setErrors(mapFieldErrors(error)),
   })
 
-  const submit = (next: TripDraft) => {
-    const result = validateDraft(next)
-    setErrors(result.errors)
-    if (result.request) mutation.mutate(result.request)
-  }
+  const { mutate } = mutation
+  const submit = useCallback(
+    (next: TripDraft) => {
+      const result = validateDraft(next)
+      setErrors(result.errors)
+      if (result.request) mutate(result.request)
+    },
+    [mutate],
+  )
+  // Stable while the draft is unchanged, so the memoised trip bar skips slider re-renders.
+  const submitDraft = useCallback(() => submit(draft), [submit, draft])
 
   const runDemo = (origin: Place, destination: Place) => {
     const next = { ...draft, origin, destination }
@@ -36,7 +42,7 @@ export function useTripPlanner(onPlanned: (plan: PlanResponse) => void) {
     draft,
     setDraft,
     errors,
-    submit: () => submit(draft),
+    submit: submitDraft,
     runDemo,
     plan: mutation.data,
     loading: mutation.isPending,

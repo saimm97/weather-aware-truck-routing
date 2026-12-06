@@ -20,8 +20,11 @@ export function usePlanView() {
 
   const onHourChange = useCallback((h: number) => setHour(h), [])
 
-  const focusCheckpoint = (index: number | null) =>
-    setFocus(index == null || selectedRouteId == null ? null : { routeId: selectedRouteId, index })
+  const focusCheckpoint = useCallback(
+    (index: number | null) =>
+      setFocus(index == null || selectedRouteId == null ? null : { routeId: selectedRouteId, index }),
+    [selectedRouteId],
+  )
 
   return {
     selectedRouteId,

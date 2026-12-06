@@ -1,7 +1,7 @@
 {
  "departure_advisor": {
   "best_offset_hours": 20,
-  "message": "Leaving 20 h later on Route A cuts Severe miles from 41 to 28 and High miles from 10 to 10.",
+  "message": "Leaving 20 h later on Route A cuts No Travel miles from 20 to 15 and Severe miles from 41 to 28.",
   "options": [
    {
     "avg_risk": 2.88,

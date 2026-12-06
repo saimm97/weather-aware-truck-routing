@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Info, ListOrdered } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { PlanResponse } from '@/api/types'
@@ -14,7 +15,14 @@ interface Props {
   onActivateCheckpoint: (index: number | null) => void
 }
 
-export function ResultsPanel({ plan, selectedId, onSelect, activeCheckpoint, onActivateCheckpoint }: Props) {
+/** Right-hand results. Memoised: moving the forecast slider does not re-render it. */
+export const ResultsPanel = memo(function ResultsPanel({
+  plan,
+  selectedId,
+  onSelect,
+  activeCheckpoint,
+  onActivateCheckpoint,
+}: Props) {
   const best = plan.routes.find((r) => r.id === plan.recommendation.route_id)!
   const selected = plan.routes.find((r) => r.id === selectedId) ?? best
   return (
@@ -68,4 +76,4 @@ export function ResultsPanel({ plan, selectedId, onSelect, activeCheckpoint, onA
       </p>
     </div>
   )
-}
+})
