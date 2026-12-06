@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -74,3 +74,26 @@ def test_rate_limit_becomes_friendly_error():
     respx.get(f"{BASE}/v1/forecast").mock(return_value=httpx.Response(429))
     with pytest.raises(UpstreamServiceError, match="rate limit"):
         OpenMeteoClient(BASE).fetch([(40.0, -100.0)], datetime(2026, 12, 5, tzinfo=UTC))
+
+
+def test_hourly_matches_at_for_each_hour():
+    """hourly() is a fast path for the heatmap; it must return exactly what at() returns."""
+    t0 = int(datetime(2026, 12, 5, tzinfo=UTC).timestamp())
+    n = 6
+    series = HourlySeries(
+        times=[t0 + 3600 * i for i in range(n)],
+        wind_mph=[10.0, 20.0, None, 40.0, 50.0, 60.0],
+        gust_mph=[None] * n,
+        rain_in=[0.0, 0.1, 0.2, 0.3, None, 0.5],
+        snow_in=[0.0] * n,
+        temp_f=[30.0] * n,
+        weather_code=[3.0] * n,
+    )
+    for start_hour in (-2, 0, 1, 4):
+        start = datetime.fromtimestamp(t0 + 3600 * start_hour, UTC)
+        expected = [series.at(start + timedelta(hours=h)) for h in range(5)]
+        assert series.hourly(start, 5) == expected
+    half_past = datetime.fromtimestamp(t0 + 1800, UTC)
+    assert series.hourly(half_past, 3) == [
+        series.at(half_past + timedelta(hours=h)) for h in range(3)
+    ]

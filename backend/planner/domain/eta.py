@@ -31,12 +31,11 @@ def build_time_anchors(
 
 
 def driving_seconds_at(anchors: list[tuple[float, float]], offset_m: float) -> float:
-    offsets = [a[0] for a in anchors]
     if offset_m <= 0:
         return 0.0
-    if offset_m >= offsets[-1]:
+    if offset_m >= anchors[-1][0]:
         return anchors[-1][1]
-    i = bisect_left(offsets, offset_m)
+    i = bisect_left(anchors, offset_m, key=lambda a: a[0])  # no per-call copy of the offsets
     (o1, t1), (o2, t2) = anchors[i - 1], anchors[i]
     return t1 + (t2 - t1) * (offset_m - o1) / (o2 - o1)
 

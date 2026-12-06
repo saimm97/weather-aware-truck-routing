@@ -79,8 +79,23 @@ class HourlySeries:
         next full hour).
         """
         ts = when.timestamp()
-        nearest = self._index(ts)
-        bucket = self._index(math.ceil(ts / 3600) * 3600)
+        return self._sample(self._index(ts), self._index(math.ceil(ts / 3600) * 3600))
+
+    def hourly(self, start: datetime, count: int) -> list[WeatherSample | None]:
+        """Same as [at(start + h hours) for h in range(count)], in one pass.
+
+        On a whole hour the nearest hour and the precipitation bucket are the same index, so
+        the heatmap (49 hours x ~140 cells per plan) can walk the arrays directly.
+        """
+        ts = start.timestamp()
+        first = self._index(ts)
+        if first is None or ts % 3600:
+            return [self.at(start + timedelta(hours=h)) for h in range(count)]
+        return [
+            self._sample(i, i) if i < len(self.times) else None for i in range(first, first + count)
+        ]
+
+    def _sample(self, nearest: int | None, bucket: int | None) -> WeatherSample | None:
         if nearest is None or bucket is None:
             return None
         wind = self.wind_mph[nearest]

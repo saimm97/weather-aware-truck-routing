@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import UTC, timedelta
+from datetime import UTC
 
 from ...domain.geo import snap_to_grid
-from ...domain.risk import assess_conditions
-from .evaluation import Forecasts, sample_for
+from ...domain.risk import risk_level
+from .evaluation import Forecasts
 from .inputs import PlanInput
 
 HEATMAP_HOURS = 48
@@ -14,21 +14,23 @@ HEATMAP_HOURS = 48
 
 def heatmap_payload(step: float, cells: list, inp: PlanInput, series: Forecasts) -> dict:
     start = inp.departure_at.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+    hours = HEATMAP_HOURS + 1  # hour 0 (departure) to hour 48 inclusive
     out = []
     for lat, lon in cells:
+        forecast = series.get(snap_to_grid(lat, lon))
+        samples = forecast.hourly(start, hours) if forecast else [None] * hours
         levels, wind, rain, snow = [], [], [], []
-        for h in range(HEATMAP_HOURS + 1):
-            sample = sample_for(series, snap_to_grid(lat, lon), start + timedelta(hours=h))
+        for sample in samples:
             if sample is None:
                 levels.append(None)
                 wind.append(None)
                 rain.append(None)
                 snow.append(None)
                 continue
-            risk = assess_conditions(
+            level = risk_level(
                 sample.wind_mph, sample.rain_in_hr, sample.snow_in_hr, inp.load_weight_lb
             )
-            levels.append(int(risk.level))
+            levels.append(int(level))
             wind.append(round(sample.wind_mph, 1))
             rain.append(round(sample.rain_in_hr, 3))
             snow.append(round(sample.snow_in_hr, 2))

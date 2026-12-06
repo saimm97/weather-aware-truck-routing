@@ -83,6 +83,27 @@ class RiskAssessment:
     reasons: list[str] = field(default_factory=list)
 
 
+def _load_rule_level(level: RiskLevel, wind_mph: float, load_lb: float) -> RiskLevel:
+    """Raise `level` when strong wind meets a heavy load (the assessment's load rules)."""
+    lo, hi = NO_TRAVEL_WIND_HEAVY_MPH
+    if lo <= wind_mph < hi and load_lb > NO_TRAVEL_WIND_HEAVY_LOAD_LB:
+        return RiskLevel.NO_TRAVEL
+    lo, hi = SEVERE_WIND_HEAVY_MPH
+    if lo <= wind_mph < hi and load_lb > SEVERE_WIND_HEAVY_LOAD_LB and level < RiskLevel.SEVERE:
+        return RiskLevel.SEVERE
+    return level
+
+
+def risk_level(wind_mph: float, rain_in_hr: float, snow_in_hr: float, load_lb: float) -> RiskLevel:
+    """Same level as assess_conditions(), without building reason strings.
+
+    Used where only the level is kept (heatmap cells, departure advisor): thousands of calls
+    per plan.
+    """
+    level = max(classify_wind(wind_mph), classify_rain(rain_in_hr), classify_snow(snow_in_hr))
+    return _load_rule_level(level, wind_mph, load_lb)
+
+
 def assess_conditions(
     wind_mph: float, rain_in_hr: float, snow_in_hr: float, load_lb: float
 ) -> RiskAssessment:
