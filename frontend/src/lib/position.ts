@@ -1,4 +1,4 @@
-import type { RouteOption } from '../api/types'
+import type { RouteOption } from '@/api/types'
 
 export type TruckState = 'before' | 'driving' | 'arrived'
 

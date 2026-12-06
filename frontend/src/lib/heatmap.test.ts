@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Heatmap } from '../api/types'
+import type { Heatmap } from '@/api/types'
 import { heatmapToGeoJSON, weightExpression } from './heatmap'
 
 const heatmap: Heatmap = {

@@ -1,7 +1,7 @@
 import { CloudSun, Route, ShieldCheck, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { Place } from '../api/types'
-import { DEMO_TRIPS } from '../lib/demoTrips'
+import type { Place } from '@/api/types'
+import { DEMO_TRIPS } from './demoTrips'
 
 const STEPS = [
   { icon: Route, title: '3 truck routes', text: 'Truck-legal options from TomTom for your load.' },

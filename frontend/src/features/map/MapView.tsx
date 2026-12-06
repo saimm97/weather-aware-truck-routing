@@ -12,12 +12,12 @@ import Map, {
   type MapRef,
 } from 'react-map-gl/maplibre'
 import { Truck } from 'lucide-react'
-import type { PlanResponse } from '../api/types'
-import type { Theme } from '../hooks/useTheme'
-import { formatDateTime, formatDuration } from '../lib/format'
-import { heatmapToGeoJSON, radiusExpression, weightExpression, type HeatMetric } from '../lib/heatmap'
-import { truckPositionAt } from '../lib/position'
-import { riskGradient, riskInfo } from '../lib/risk'
+import type { PlanResponse } from '@/api/types'
+import type { Theme } from '@/hooks/useTheme'
+import { formatDateTime, formatDuration } from '@/lib/format'
+import { heatmapToGeoJSON, radiusExpression, weightExpression, type HeatMetric } from '@/lib/heatmap'
+import { truckPositionAt } from '@/lib/position'
+import { riskGradient, riskInfo } from '@/lib/risk'
 
 // Free, keyless OpenFreeMap vector styles. VITE_MAP_STYLE_URL overrides both if set.
 const MAP_STYLES: Record<Theme, string> = {

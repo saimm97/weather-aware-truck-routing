@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
-import type { RouteOption } from '../api/types'
-import { formatDateTime } from '../lib/format'
-import { riskInfo } from '../lib/risk'
+import type { RouteOption } from '@/api/types'
+import { formatDateTime } from '@/lib/format'
+import { riskInfo } from '@/lib/risk'
 
 interface Props {
   route: RouteOption

@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { RouteOption } from '../api/types'
-import { formatDuration, formatMiles } from '../lib/format'
-import { riskInfo } from '../lib/risk'
+import type { RouteOption } from '@/api/types'
+import { formatDuration, formatMiles } from '@/lib/format'
+import { riskInfo } from '@/lib/risk'
 import { RiskMixBar } from './RiskMixBar'
 
 interface Props {
