@@ -215,7 +215,7 @@ flowchart LR
 
     subgraph API["API (Render, Django + DRF, stateless, no database)"]
         V["views.py<br/>validation, rate limits, JSON errors"]
-        P["services/planner.py<br/>orchestrates one plan"]
+        P["services/planning/<br/>orchestrates one plan"]
         D["domain/<br/>risk, checkpoints, ETA + HOS,<br/>ranking, corridor grid"]
         C[("In-memory cache<br/>weather 30 min, geocoding 24 h")]
         V --> P --> D
@@ -259,6 +259,24 @@ validate input
 - **One error shape.** Every error is `{"error": {"code", "message", "fields"?}}`, so the
   frontend can show field errors next to the right input.
 
+**How the code is organised**
+
+- **Small units with one job.** Large views are split into a composing component plus focused
+  parts (map layers, markers, popup; chart axis, bars, cursor) and hooks for state
+  (`useTripPlanner`, `usePlanView`, `usePlayback`). Pure helpers sit next to them with their own
+  tests.
+- **Frontend grouped by feature.** `features/planner`, `features/map`, `features/timeline` and
+  `features/results` each own their components, hooks and helpers. Shared pieces live in
+  `components/`, `hooks/` and `lib/`. Imports use the `@/` alias across folders and `./` within
+  one.
+- **Backend split by responsibility.** `services/planning/` holds the plan builder in small
+  modules (timing, evaluation, payloads, heatmap, departure advisor) behind one `build_plan()`.
+  The serializer returns a ready `PlanInput`, so views only handle HTTP.
+- **Refactors are proven safe.** `tests/test_plan_snapshot.py` pins the full `/api/plan/` JSON for
+  a fixed trip, so a refactor that changes any value fails CI.
+- **Performance where it counts.** The heatmap and departure advisor use a level-only risk check
+  and read forecasts in one pass per cell, which cuts plan build time by about a quarter.
+
 ---
 
 ## Repository layout
@@ -287,16 +305,24 @@ validate input
 │   │   │   ├── ranking.py          # route summaries, ranking, explanations
 │   │   │   └── heatmap.py          # corridor grid for the heatmap
 │   │   ├── services/
+│   │   │   ├── planning/           # builds one complete plan
+│   │   │   │   ├── orchestrator.py #   build_plan(): routes -> weather -> risk -> ranking
+│   │   │   │   ├── inputs.py       #   PlanInput + gross weight
+│   │   │   │   ├── timing.py       #   checkpoints and ETAs per route
+│   │   │   │   ├── evaluation.py   #   risk along a route for one departure time
+│   │   │   │   ├── payloads.py     #   route, recommendation and notice JSON
+│   │   │   │   ├── heatmap.py      #   0-48 h heatmap cells
+│   │   │   │   └── advisor.py      #   departure advisor (next 24 h)
 │   │   │   ├── tomtom.py           # truck routing + geocoding client
 │   │   │   ├── weather.py          # Open-Meteo client (batching, caching)
-│   │   │   ├── clients.py          # builds clients from settings
-│   │   │   └── planner.py          # builds one complete plan
-│   │   ├── serializers.py          # request validation
+│   │   │   └── clients.py          # builds clients from settings
+│   │   ├── serializers.py          # request validation -> PlanInput
 │   │   ├── views.py                # health, geocode, plan endpoints
 │   │   ├── urls.py
 │   │   └── exceptions.py           # API errors + consistent JSON error handler
 │   └── tests/                      # test_risk, test_geo_eta, test_ranking, test_heatmap,
-│                                   # test_tomtom, test_weather, test_api (+ fakes, conftest)
+│                                   # test_tomtom, test_weather, test_api, test_plan_snapshot
+│                                   # (+ snapshots/, fakes, conftest)
 └── frontend/
     ├── index.html
     ├── vite.config.ts              # @ alias, /api dev proxy, test config
@@ -304,22 +330,24 @@ validate input
     ├── components.json             # shadcn/ui config
     └── src/
         ├── main.tsx
-        ├── App.tsx                 # page layout and state
         ├── index.css               # Tailwind, shadcn tokens, fonts, map styles
-        ├── api/                    # types.ts (API types), client.ts (fetch + errors)
+        ├── app/                    # App layout, AppHeader, ErrorBanner,
+        │                           # useTripPlanner (form + request), usePlanView (view state)
+        ├── api/                    # types.ts, client.ts (fetch + errors), errors.ts
+        ├── components/             # shared: RiskBadge, ThemeToggle, ServerStatus,
+        │   └── ui/                 # LoadingOverlay; ui/ = shadcn/ui components
+        ├── features/
+        │   ├── planner/            # PlannerBar, PlaceInput (autocomplete), EmptyState,
+        │   │                       # demoTrips, trip (validation)
+        │   ├── map/                # MapView, layers/, markers/, CheckpointPopup,
+        │   │                       # geojson, mapStyle, useFitRoutes
+        │   ├── timeline/           # TimelineDock, usePlayback, HeatmapControls,
+        │   │                       # ForecastSlider, RiskLegend, trip-profile/ (SVG chart)
+        │   └── results/            # ResultsPanel, RecommendationHero, RouteCompare,
+        │                           # RiskMixBar, CheckpointTable, DepartureAdvisor
         ├── hooks/                  # useTheme, useDebouncedValue, useElementWidth
-        ├── lib/                    # format, trip (validation), risk, heatmap, position,
-        │                           # demoTrips, utils (+ *.test.ts)
-        └── components/
-            ├── PlannerBar.tsx, PlaceInput.tsx         # top trip bar + autocomplete
-            ├── EmptyState.tsx                         # welcome card with demo trips
-            ├── MapView.tsx                            # routes, checkpoints, heatmap, truck
-            ├── ResultsPanel.tsx                       # right-hand panel
-            ├── RecommendationHero.tsx, RouteCompare.tsx, RiskMixBar.tsx
-            ├── CheckpointTable.tsx, DepartureAdvisor.tsx
-            ├── TimelineDock.tsx, TripProfile.tsx      # slider, layer switch, risk chart
-            ├── LoadingOverlay.tsx, ServerStatus.tsx   # loading + "waking up" banner
-            └── ui/                                    # shadcn/ui components
+        └── lib/                    # format, heatmap, position, risk, time, utils
+                                    # (*.test.ts next to the code they test)
 ```
 
 ---
@@ -450,8 +478,11 @@ python manage.py check  # Django system check
 Tests run without a `.env` or a real API key (`config/test_settings.py`), and all HTTP calls are
 mocked with `respx`. They cover every risk band edge and load rule, ranking order and
 explanations, checkpoint sampling, ETA interpolation, HOS timing, the corridor grid, the
-TomTom and Open-Meteo clients (including fallbacks and error handling), request validation, and
-a full end-to-end plan.
+TomTom and Open-Meteo clients (including fallbacks and error handling), request validation, a
+full end-to-end plan, and a snapshot of the complete plan JSON.
+
+After an intended change to the plan response, refresh the snapshot with
+`UPDATE_SNAPSHOTS=1 pytest tests/test_plan_snapshot.py` and review its diff.
 
 **Frontend** (in `frontend/`):
 
@@ -462,7 +493,8 @@ yarn test        # Vitest unit tests
 yarn build       # production build into dist/
 ```
 
-Unit tests cover formatting, trip validation, heatmap data and truck position along the route.
+Unit tests cover formatting, trip validation, API error mapping, heatmap data, map GeoJSON,
+chart scales, time helpers and truck position along the route.
 
 **CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and
 on every pull request:
