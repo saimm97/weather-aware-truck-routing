@@ -12,6 +12,7 @@ import { TimelineDock } from '@/features/timeline/TimelineDock'
 import { useTheme } from '@/hooks/useTheme'
 import { AppHeader } from './AppHeader'
 import { ErrorBanner } from './ErrorBanner'
+import { OutdatedBanner } from './OutdatedBanner'
 import { usePlanView } from './usePlanView'
 import { useTripPlanner } from './useTripPlanner'
 
@@ -37,6 +38,7 @@ export default function App() {
             onSubmit={trip.submit}
             loading={trip.loading}
             errors={trip.errors}
+            outdated={trip.outdated}
           />
         </AppHeader>
 
@@ -57,6 +59,9 @@ export default function App() {
             {!plan && !trip.loading && <EmptyState onDemo={trip.runDemo} />}
             {trip.loading && <LoadingOverlay />}
             {trip.generalError && <ErrorBanner message={trip.generalError} />}
+            {trip.outdated && !trip.loading && !trip.generalError && (
+              <OutdatedBanner onUpdate={trip.submit} />
+            )}
 
             {plan && !panelOpen && (
               <Button

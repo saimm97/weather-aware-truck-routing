@@ -3,12 +3,14 @@ import { useCallback, useState } from 'react'
 import { type ApiError, api } from '@/api/client'
 import { mapFieldErrors } from '@/api/errors'
 import type { Place, PlanRequest, PlanResponse } from '@/api/types'
-import { newDraft, validateDraft, type TripDraft } from '@/features/planner/trip'
+import { newDraft, sameTrip, validateDraft, type TripDraft } from '@/features/planner/trip'
 
 /** Trip bar state, validation and the plan request. `onPlanned` runs after each new plan. */
 export function useTripPlanner(onPlanned: (plan: PlanResponse) => void) {
   const [draft, setDraft] = useState<TripDraft>(newDraft)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // The trip behind the plan on screen, to tell when the trip bar no longer matches it.
+  const [plannedDraft, setPlannedDraft] = useState<TripDraft | null>(null)
 
   const mutation = useMutation<PlanResponse, ApiError, PlanRequest>({
     mutationFn: api.plan,
@@ -21,7 +23,7 @@ export function useTripPlanner(onPlanned: (plan: PlanResponse) => void) {
     (next: TripDraft) => {
       const result = validateDraft(next)
       setErrors(result.errors)
-      if (result.request) mutate(result.request)
+      if (result.request) mutate(result.request, { onSuccess: () => setPlannedDraft(next) })
     },
     [mutate],
   )
@@ -45,6 +47,8 @@ export function useTripPlanner(onPlanned: (plan: PlanResponse) => void) {
     submit: submitDraft,
     runDemo,
     plan: mutation.data,
+    /** A plan is shown, but the trip bar has changed since it was made. */
+    outdated: mutation.data != null && plannedDraft != null && !sameTrip(draft, plannedDraft),
     loading: mutation.isPending,
     generalError,
   }

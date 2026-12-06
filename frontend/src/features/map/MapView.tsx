@@ -98,7 +98,7 @@ export function MapView({
       attributionControl={{ compact: true }}
     >
       <NavigationControl position="top-right" showCompass={false} />
-      <ScaleControl position="bottom-right" unit="imperial" />
+      <ScaleControl position="top-right" unit="imperial" />
 
       {/* Sources are always mounted (empty when idle) so layer order never changes. */}
       <HeatmapLayer
