@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Pause, Play } from 'lucide-react'
-import type { RouteOption } from '@/api/types'
+import type { Heatmap, RouteOption } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format'
 import type { HeatMetric } from '@/lib/heatmap'
 import { truckPositionAt, truckStatusLabel } from '@/lib/position'
 import { slotTime } from '@/lib/time'
 import { ForecastSlider } from './ForecastSlider'
+import { HeatLegend } from './HeatLegend'
 import { HeatmapControls } from './HeatmapControls'
 import { RiskLegend } from './RiskLegend'
 import { TripProfile } from './trip-profile/TripProfile'
@@ -14,8 +15,7 @@ import { usePlayback } from './usePlayback'
 
 interface Props {
   route: RouteOption
-  start: string
-  hours: number
+  heatmap: Heatmap
   hour: number
   onHourChange: (hour: number) => void
   metric: HeatMetric
@@ -27,7 +27,8 @@ interface Props {
 
 /** Bottom dock: forecast clock with playback, heatmap controls, and the risk profile of the route. */
 export function TimelineDock(props: Props) {
-  const { route, start, hours, hour, onHourChange } = props
+  const { route, heatmap, hour, onHourChange } = props
+  const { start, hours } = heatmap
   const playback = usePlayback(hour, hours, onHourChange)
   const time = new Date(slotTime(start, hour))
   const truck = truckPositionAt(route, time.getTime())
@@ -57,6 +58,12 @@ export function TimelineDock(props: Props) {
           onMetricChange={props.onMetricChange}
         />
       </div>
+
+      {props.heatmapVisible && (
+        <div className="mt-1">
+          <HeatLegend heatmap={heatmap} metric={props.metric} hour={hour} />
+        </div>
+      )}
 
       <ForecastSlider
         hour={hour}

@@ -44,3 +44,13 @@ export function radiusExpression(cellDeg: number): ExpressionSpecification {
   const pxAtZ0 = ((cellDeg * 512) / 360) * 1.4
   return ['interpolate', ['exponential', 2], ['zoom'], 0, pxAtZ0, 9, pxAtZ0 * 2 ** 9]
 }
+
+/** Highest value of one layer across the corridor at one hour, in its own units; null if no data. */
+export function heatPeak(heatmap: Heatmap, metric: HeatMetric, hour: number): number | null {
+  let peak: number | null = null
+  for (const cell of heatmap.cells) {
+    const value = cell[metric][hour]
+    if (value != null && (peak == null || value > peak)) peak = value
+  }
+  return peak
+}
