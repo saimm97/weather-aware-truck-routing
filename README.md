@@ -205,29 +205,7 @@ Code: [`backend/planner/domain/ranking.py`](backend/planner/domain/ranking.py), 
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    U([Driver / dispatcher]) --> W
-
-    subgraph Web["Web app (Vercel)"]
-        W["React + Vite + TypeScript<br/>shadcn/ui, Tailwind, MapLibre GL,<br/>TanStack Query"]
-    end
-
-    subgraph API["API (Render, Django + DRF, stateless, no database)"]
-        V["views.py<br/>validation, rate limits, JSON errors"]
-        P["services/planning/<br/>orchestrates one plan"]
-        D["domain/<br/>risk, checkpoints, ETA + HOS,<br/>ranking, corridor grid"]
-        C[("In-memory cache<br/>weather 30 min, geocoding 24 h")]
-        V --> P --> D
-        P --> C
-    end
-
-    W -- "GET /api/geocode/?q=<br/>POST /api/plan/<br/>GET /api/health/" --> V
-    P -- "truck routes" --> TR["TomTom Routing API"]
-    V -- "address search" --> TG["TomTom Geocoding API"]
-    P -- "hourly forecasts" --> OM["Open-Meteo Forecast API"]
-    W -- "map tiles" --> OF["OpenFreeMap"]
-```
+![System architecture: browser, Django API on Render, and external services](docs/architecture.svg)
 
 **What happens on `POST /api/plan/`**
 
