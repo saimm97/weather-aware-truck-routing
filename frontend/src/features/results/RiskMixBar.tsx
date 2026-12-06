@@ -1,5 +1,5 @@
-import type { RouteSummary } from '../api/types'
-import { RISK_LEVELS } from '../lib/risk'
+import type { RouteSummary } from '@/api/types'
+import { RISK_LEVELS } from '@/lib/risk'
 
 const KEYS: (keyof RouteSummary)[] = [
   'low_miles',

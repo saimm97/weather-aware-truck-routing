@@ -1,9 +1,9 @@
 import { Clock } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import type { PlanResponse } from '../api/types'
-import { formatDateTime } from '../lib/format'
-import { riskInfo } from '../lib/risk'
+import type { PlanResponse } from '@/api/types'
+import { formatDateTime } from '@/lib/format'
+import { riskInfo } from '@/lib/risk'
 
 export function DepartureAdvisor({ plan }: { plan: PlanResponse }) {
   const advisor = plan.departure_advisor

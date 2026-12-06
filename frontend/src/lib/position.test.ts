@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Checkpoint, RouteOption } from '../api/types'
+import type { Checkpoint, RouteOption } from '@/api/types'
 import { timeAtMile, truckPositionAt } from './position'
 
 const cp = (index: number, lon: number, eta: string): Checkpoint => ({

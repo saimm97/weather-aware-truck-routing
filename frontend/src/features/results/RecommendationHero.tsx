@@ -1,8 +1,8 @@
 import { AlertTriangle, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { PlanResponse, RouteOption } from '../api/types'
-import { formatDateTime, formatDuration, formatMiles } from '../lib/format'
-import { riskInfo } from '../lib/risk'
+import type { PlanResponse, RouteOption } from '@/api/types'
+import { formatDateTime, formatDuration, formatMiles } from '@/lib/format'
+import { riskInfo } from '@/lib/risk'
 import { RiskMixBar } from './RiskMixBar'
 
 /** The answer first: which route to take, why, and its headline numbers. */

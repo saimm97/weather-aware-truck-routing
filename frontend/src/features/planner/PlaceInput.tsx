@@ -4,9 +4,9 @@ import { useId, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-import { api } from '../api/client'
-import type { Place } from '../api/types'
-import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { api } from '@/api/client'
+import type { Place } from '@/api/types'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 
 interface Props {
   label: string

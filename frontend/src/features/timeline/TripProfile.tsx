@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import type { RouteOption } from '../api/types'
-import { useElementWidth } from '../hooks/useElementWidth'
-import { formatDateTime } from '../lib/format'
-import { timeAtMile } from '../lib/position'
-import { RISK_LEVELS, riskInfo } from '../lib/risk'
+import type { RouteOption } from '@/api/types'
+import { useElementWidth } from '@/hooks/useElementWidth'
+import { formatDateTime } from '@/lib/format'
+import { timeAtMile } from '@/lib/position'
+import { RISK_LEVELS, riskInfo } from '@/lib/risk'
 
 interface Props {
   route: RouteOption

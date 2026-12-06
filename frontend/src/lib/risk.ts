@@ -1,5 +1,5 @@
 import type { ExpressionSpecification } from 'maplibre-gl'
-import type { RiskLevel, RouteOption } from '../api/types'
+import type { RiskLevel, RouteOption } from '@/api/types'
 
 /** Risk colours tuned to read on both the light and the dark map. */
 export const RISK_LEVELS: { label: string; color: string; text: string }[] = [

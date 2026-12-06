@@ -1,6 +1,6 @@
 import { Info, ListOrdered } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { PlanResponse } from '../api/types'
+import type { PlanResponse } from '@/api/types'
 import { CheckpointTable } from './CheckpointTable'
 import { DepartureAdvisor } from './DepartureAdvisor'
 import { RecommendationHero } from './RecommendationHero'

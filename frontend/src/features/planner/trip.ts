@@ -1,5 +1,5 @@
-import type { IntervalMiles, Place, PlanRequest } from '../api/types'
-import { nextFullHour, toLocalInputValue } from './format'
+import type { IntervalMiles, Place, PlanRequest } from '@/api/types'
+import { nextFullHour, toLocalInputValue } from '@/lib/format'
 
 /** What the user is editing in the trip bar (strings mirror the inputs). */
 export interface TripDraft {

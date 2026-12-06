@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson'
 import type { ExpressionSpecification } from 'maplibre-gl'
-import type { Heatmap } from '../api/types'
+import type { Heatmap } from '@/api/types'
 
 export type HeatMetric = 'level' | 'wind' | 'rain' | 'snow'
 

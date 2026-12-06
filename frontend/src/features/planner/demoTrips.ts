@@ -1,4 +1,4 @@
-import type { Place } from '../api/types'
+import type { Place } from '@/api/types'
 
 const city = (label: string, lat: number, lon: number): Place => ({ label, lat, lon })
 

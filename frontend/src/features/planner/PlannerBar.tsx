@@ -7,9 +7,9 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import type { IntervalMiles } from '../api/types'
-import { MAX_DAYS_AHEAD, type TripDraft } from '../lib/trip'
-import { toLocalInputValue } from '../lib/format'
+import type { IntervalMiles } from '@/api/types'
+import { MAX_DAYS_AHEAD, type TripDraft } from './trip'
+import { toLocalInputValue } from '@/lib/format'
 import { PlaceInput } from './PlaceInput'
 
 interface Props {
