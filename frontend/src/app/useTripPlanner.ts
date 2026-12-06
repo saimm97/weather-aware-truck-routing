@@ -1,0 +1,45 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { type ApiError, api } from '@/api/client'
+import { mapFieldErrors } from '@/api/errors'
+import type { Place, PlanRequest, PlanResponse } from '@/api/types'
+import { newDraft, validateDraft, type TripDraft } from '@/features/planner/trip'
+
+/** Trip bar state, validation and the plan request. `onPlanned` runs after each new plan. */
+export function useTripPlanner(onPlanned: (plan: PlanResponse) => void) {
+  const [draft, setDraft] = useState<TripDraft>(newDraft)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const mutation = useMutation<PlanResponse, ApiError, PlanRequest>({
+    mutationFn: api.plan,
+    onSuccess: onPlanned,
+    onError: (error) => setErrors(mapFieldErrors(error)),
+  })
+
+  const submit = (next: TripDraft) => {
+    const result = validateDraft(next)
+    setErrors(result.errors)
+    if (result.request) mutation.mutate(result.request)
+  }
+
+  const runDemo = (origin: Place, destination: Place) => {
+    const next = { ...draft, origin, destination }
+    setDraft(next)
+    submit(next)
+  }
+
+  const error = mutation.error
+  // Errors tied to a field show under that field; anything else shows as a banner.
+  const generalError = error && Object.keys(mapFieldErrors(error)).length === 0 ? error.message : null
+
+  return {
+    draft,
+    setDraft,
+    errors,
+    submit: () => submit(draft),
+    runDemo,
+    plan: mutation.data,
+    loading: mutation.isPending,
+    generalError,
+  }
+}
